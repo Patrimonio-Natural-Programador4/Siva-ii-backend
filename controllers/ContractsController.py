@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi import status
-from typing import Optional
+from typing import Optional, List
 
 from database.database import DbSession, get_db
 from dependencies.auth_dependency import get_current_user_oid
-from dto.ContractsDTO import ContractsBase, ContractsCreate, ContractListSP
+from dto.ContractsDTO import ContractsBase, ContractsCreate, ContractListSP, ContractListResponse
+from dto.ListadosDTO import Listados
 from dto.ResponseRequest import ResponseRequest
 
 from services import ContractsService
@@ -22,23 +23,56 @@ def listar(db: DbSession, user_oid: str = Depends(get_current_user_oid)):
     return ContractsService.listar(db)
 
 
-@router.get("/filtro")
+@router.get('/listados', response_model=List[Listados])
+def get_listados(db: DbSession, user_oid: str = Depends(get_current_user_oid)):
+    try:
+        return ContractsService.obtener_listados(db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+def _listar_con_totales(
+    db, p_contract_id, p_years, p_contract_type_ids, p_pillar_ids, p_program_ids,
+    p_expense_category_ids, p_purchase_type_ids, p_search, p_page, p_page_size,
+):
+    try:
+        return ContractsService.listar_contracts_con_totales(
+            db=db,
+            p_page=p_page,
+            p_page_size=p_page_size,
+            p_contract_id=p_contract_id,
+            p_years=p_years,
+            p_contract_type_ids=p_contract_type_ids,
+            p_pillar_ids=p_pillar_ids,
+            p_program_ids=p_program_ids,
+            p_expense_category_ids=p_expense_category_ids,
+            p_purchase_type_ids=p_purchase_type_ids,
+            p_search=p_search,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/listar", response_model=ContractListResponse)
+@router.get("/tdr", response_model=ContractListResponse)
 def listar_contracts_filtro(
     db: DbSession,
     user_oid: str = Depends(get_current_user_oid),
-    page: int = Query(...),
-    filtro: str = Query(""),
-    anio: Optional[int] = Query(-1),
-    tipo: Optional[int] = Query(-1),
-    contrato_padre: Optional[int] = Query(-1),
+    p_contract_id: Optional[int] = Query(None),
+    p_years: Optional[List[int]] = Query(None),
+    p_contract_type_ids: Optional[List[int]] = Query(None),
+    p_pillar_ids: Optional[List[int]] = Query(None),
+    p_program_ids: Optional[List[int]] = Query(None),
+    p_expense_category_ids: Optional[List[int]] = Query(None),
+    p_purchase_type_ids: Optional[List[int]] = Query(None),
+    p_search: Optional[str] = Query(None),
+    p_page: int = Query(1, ge=1),
+    p_page_size: int = Query(20, ge=1),
 ):
-    try:
-        return ContractsService.listar_contracts_sp(
-            db, page, filtro, anio, tipo, contrato_padre
-        )
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return _listar_con_totales(
+        db, p_contract_id, p_years, p_contract_type_ids, p_pillar_ids, p_program_ids,
+        p_expense_category_ids, p_purchase_type_ids, p_search, p_page, p_page_size,
+    )
 
 
 @router.get('/{id}')
