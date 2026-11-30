@@ -34,6 +34,7 @@ def listar(
             ),
             is_required=d.is_required,
             is_active=d.is_active,
+            is_deleted=d.is_deleted,
         )
         for d in tipo_documentos
     ]
@@ -68,6 +69,7 @@ def crear_tipo_doc(
             template_path=payload.template_path,
             is_active=payload.is_active,
             documents_approval_id=payload.documents_approval_id,
+            is_deleted=payload.is_deleted,
         )
         creado = DocumentsTypesAgreementsRepository.crear_Tipos_Doc_Acu(nuevo, db)
         return ResponseRequest(
@@ -102,6 +104,7 @@ def obtener_tipo_doc_acu_por_id(
         documents_approval=(
             doc.documents_approval.name if doc.documents_approval else None
         ),
+        is_deleted=doc.is_deleted,
     )
 
 
@@ -140,6 +143,7 @@ def editar_tipo_doc_acu(
         tipo_doc_acu_db.template_path = payload.template_path
         tipo_doc_acu_db.is_active = payload.is_active
         tipo_doc_acu_db.documents_approval_id = payload.documents_approval_id
+        tipo_doc_acu_db.is_deleted = payload.is_deleted
 
         actualizado = DocumentsTypesAgreementsRepository.actualizar_Tipos_Doc_Acu(
             tipo_doc_acu_db, db
