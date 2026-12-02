@@ -68,6 +68,7 @@ class AcquisitionsBase(BaseModel):
     class Config:
         from_attributes = True
 
+
 class AcquisitionsCreate(BaseModel):
     process_number: Optional[int] = None
     type: Optional[str] = None
@@ -109,8 +110,6 @@ class AcquisitionsCreate(BaseModel):
 
     class Config:
         from_attributes = True
-
-
 
 
 class AcquisitionListSP(BaseModel):
@@ -204,6 +203,7 @@ class AcquisitionListSP(BaseModel):
     page_value_con: Optional[Decimal] = None
     page_total_final_value: Optional[Decimal] = None
     page_total_final_value_con: Optional[Decimal] = None
+    rubros_arbol: Optional[list[dict]] = None
 
     class Config:
         from_attributes = True
