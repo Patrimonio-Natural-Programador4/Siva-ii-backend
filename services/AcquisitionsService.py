@@ -222,11 +222,13 @@ def list_acquisitions_sp(
     procesos: list[str] | None = None,
     rubros: list[str] | None = None,
     rubros_cortos: list[str] | None = None,
-    actividad_codigo: str | None = None,   
+    actividad_codigo: str | None = None,
+    implementer_id: int = -1,
+    filter_status: bool = False
 ) -> list[AcquisitionListSP]:
     try:
         return AcquisitionsRepository.list_acquisitions_sp(
-            db, page, filtro, pid, actividad, procesos, rubros, rubros_cortos, actividad_codigo  
+            db, page, filtro, pid, actividad, procesos, rubros, rubros_cortos, actividad_codigo, implementer_id, filter_status
         )
     except Exception as e:
         logging.error(f"Failed to list acquisitions: {str(e)}")

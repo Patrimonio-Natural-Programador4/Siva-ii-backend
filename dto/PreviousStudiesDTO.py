@@ -9,6 +9,7 @@ from decimal import Decimal
 from uuid import UUID
 from dto.AgreementsProductsDTO import ObjetivoDTO
 from dto.DisbursementsDTO import DesembolsoDTO
+from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
 
 class PreviousStudiesBase(BaseModel):
     id: Optional[int] = None
@@ -54,6 +55,7 @@ class PreviousStudiesBase(BaseModel):
     desembolsos: list[dict] | None = None
     framework_agreement_id : Optional[int] = None  
     framework_agreement : Optional[str] = None
+    aportes_fpn: list[AporteFpnBase] | None = None
 
 
     class Config:
@@ -97,6 +99,7 @@ class PreviousStudiesCreate(BaseModel):
      desembolsos: list[DesembolsoDTO] | None = None
      framework_agreement_id : Optional[int] = None  
      is_specifi_minute: Optional[bool]= None
+     aportes_fpn: list[AporteFpnCreate] | None = None
      
 
 class PreviousStudiesListDTO(BaseModel):

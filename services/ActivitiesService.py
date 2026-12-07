@@ -7,9 +7,9 @@ from dto.ResponseRequest import ResponseRequest
 from entity.activities import Activities
 from repository import ActivitiesRepository
 
-def Activities_list(db: Session) -> list[ActivitiesBase]:
+def Activities_list(db: Session, nivel: int | None = None) -> list[ActivitiesBase]:
    
-    activities = ActivitiesRepository.Activities_list(db)
+    activities = ActivitiesRepository.Activities_list(db, nivel)
     return [
         ActivitiesBase(
             id=int(a.id),

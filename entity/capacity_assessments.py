@@ -93,7 +93,7 @@ class CapacityAssessments(Base):
     implementer_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     modality_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     persons_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    pid_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    pid_id: Mapped[int] = mapped_column(BigInteger, nullable=True)
     program_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     pillar_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     policy_approval_date: Mapped[Optional[datetime.date]] = mapped_column(Date)

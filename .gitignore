@@ -16,6 +16,9 @@ tests/*
 !tests/test_previous_studies_products_form.py
 !tests/test_previous_studies_products_persistence.py
 !tests/test_previous_studies_disbursements_form.py
+!tests/test_implementers.py
+!tests/test_fuentes.py
+!tests/test_capacity_code_pid.py
 
 # IDE
 .vscode/

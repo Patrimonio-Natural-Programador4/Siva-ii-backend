@@ -38,7 +38,17 @@ class Implementers(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
 
     identification_type: Mapped[int] = mapped_column(Integer, nullable=False)
-    type_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    type_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    description: Mapped[Optional[str]] = mapped_column(CITEXT)
+    identification_number: Mapped[Optional[int]] = mapped_column(BigInteger)
+    identification_dv: Mapped[Optional[int]] = mapped_column(Integer)
+    address: Mapped[Optional[str]] = mapped_column(String(120))
+    phone: Mapped[Optional[str]] = mapped_column(String(100))
+    email: Mapped[Optional[str]] = mapped_column(String(120))
+    web_page: Mapped[Optional[str]] = mapped_column(String(255))
+    manager: Mapped[Optional[str]] = mapped_column(String(255))
+    is_international: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
+    sicof_name: Mapped[Optional[str]] = mapped_column(String(225))
 
     # RELACIONES ORM
     document_type: Mapped["DocumentTypes"] = relationship(

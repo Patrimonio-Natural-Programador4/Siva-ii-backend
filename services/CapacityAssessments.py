@@ -799,7 +799,7 @@ def codigo_numero_mayor(db: Session):
     try:
         numero = CapacityAssessments.codigo_numero_mayor(db)
         if not numero:
-            return 0
+            raise RuntimeError("No se pudo obtener el consecutivo de evaluación")
 
         return ResponseRequest(
             solicitud_exitosa=True,

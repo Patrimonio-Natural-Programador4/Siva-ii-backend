@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi import status
 
@@ -14,6 +14,6 @@ router = APIRouter(
 
 
 @router.get('')
-def listar_activities(db: DbSession, user_oid: str = Depends(get_current_user_oid)):
-    return ActivitiesService.Activities_list(db)
+def listar_activities(db: DbSession, user_oid: str = Depends(get_current_user_oid), nivel: int | None = Query(None, ge=1, le=4)):
+    return ActivitiesService.Activities_list(db, nivel)
 

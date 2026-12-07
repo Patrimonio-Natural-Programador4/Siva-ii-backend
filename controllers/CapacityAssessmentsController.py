@@ -86,7 +86,13 @@ def codigo_numero_mayor(
 ):
     try:
         mayor = CapacityAssessments.codigo_numero_mayor(db)
+        if not mayor.solicitud_exitosa:
+            raise HTTPException(
+                status_code=500, detail="No fue posible obtener el consecutivo de evaluación"
+            )
         return mayor
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

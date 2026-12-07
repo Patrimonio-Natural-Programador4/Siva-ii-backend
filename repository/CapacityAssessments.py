@@ -139,10 +139,8 @@ def codigo_numero_mayor(db: Session) -> Integer:
     try:
         query = text("""  
                          
-SELECT MAX(CAST(SUBSTRING(code FROM '[^-]+$') AS INTEGER)) AS max_consecutivo
+SELECT COALESCE(MAX(CAST(SUBSTRING(code FROM '-([0-9]+)$') AS NUMERIC)), 0) AS max_consecutivo
 FROM capacity_assessments ca
-WHERE code LIKE '%-%'
-limit 1;
     """)
         result = db.execute(query).first()
         return result

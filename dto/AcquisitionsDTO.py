@@ -171,6 +171,7 @@ class AcquisitionListSP(BaseModel):
     total_final_value: Optional[Decimal] = None
     total_final_value_con: Optional[Decimal] = None
     can_delete: Optional[bool] = None
+    implementer_id: Optional[int] = None
     grand_initial_budget_cop: Optional[Decimal] = None
     grand_initial_budget_usd: Optional[Decimal] = None
     grand_initial_budget_eur: Optional[Decimal] = None
@@ -204,6 +205,6 @@ class AcquisitionListSP(BaseModel):
     page_value_con: Optional[Decimal] = None
     page_total_final_value: Optional[Decimal] = None
     page_total_final_value_con: Optional[Decimal] = None
-
+    
     class Config:
         from_attributes = True

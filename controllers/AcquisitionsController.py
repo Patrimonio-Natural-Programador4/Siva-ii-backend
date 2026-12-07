@@ -32,11 +32,13 @@ def list_acquisitions_sp(
     procesos: Optional[list[str]] = Query(None),
     rubros: Optional[list[str]] = Query(None),
     rubros_cortos: Optional[list[str]] = Query(None),
-    actividad_codigo: Optional[str] = Query(None),    
+    actividad_codigo: Optional[str] = Query(None),
+    implementer_id: Optional[int] = Query(-1),
+    filter_status: Optional[bool] = Query(False)
 ):
     try:
         return AcquisitionsService.list_acquisitions_sp(
-            db, page, filtro, pid, actividad, procesos, rubros, rubros_cortos, actividad_codigo  
+            db, page, filtro, pid, actividad, procesos, rubros, rubros_cortos, actividad_codigo, implementer_id, filter_status
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

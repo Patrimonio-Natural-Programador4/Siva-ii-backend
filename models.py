@@ -60,9 +60,9 @@
 
 #     stages: Mapped[Optional['AgreementStages']] = relationship('AgreementStages', remote_side=[id], back_populates='stages_reverse')
 #     stages_reverse: Mapped[list['AgreementStages']] = relationship('AgreementStages', remote_side=[stages_id], back_populates='stages')
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='agreement_stage')
 #     stage_rules_agreement_stage_1: Mapped[list['StageRules']] = relationship('StageRules', foreign_keys='[StageRules.agreement_stage_id_1]', back_populates='agreement_stage_1')
 #     stage_rules_agreement_stage_2: Mapped[list['StageRules']] = relationship('StageRules', foreign_keys='[StageRules.agreement_stage_id_2]', back_populates='agreement_stage_2')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='agreement_stage')
 
 
 # class AgreementTypes(Base):
@@ -86,10 +86,134 @@
 #     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
 
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='agreement_type')
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreement_type')
 #     type_rules_agreement_type_1: Mapped[list['TypeRules']] = relationship('TypeRules', foreign_keys='[TypeRules.agreement_type_id_1]', back_populates='agreement_type_1')
 #     type_rules_agreement_type_2: Mapped[list['TypeRules']] = relationship('TypeRules', foreign_keys='[TypeRules.agreement_type_id_2]', back_populates='agreement_type_2')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreement_type')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='agreement_type')
+
+
+# class Agreements(Base):
+#     __tablename__ = 'agreements'
+#     __table_args__ = (
+#         CheckConstraint("priority::text = ANY (ARRAY['Alto'::character varying::text, 'Medio'::character varying::text, 'Bajo'::character varying::text])", name='agreements_priority_check'),
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='agreements_agreement_id_foreign'),
+#         ForeignKeyConstraint(['agreement_origin_id'], ['agreement_origins.id'], name='agreements_agreement_origin_id_foreign'),
+#         ForeignKeyConstraint(['agreement_stage_id'], ['agreement_stages.id'], name='agreements_agreement_stage_id_foreign'),
+#         ForeignKeyConstraint(['agreement_type_id'], ['agreement_types.id'], name='agreements_agreement_type_id_foreign'),
+#         ForeignKeyConstraint(['capacity_assessment_id'], ['capacity_assessments.id'], name='fk_agreements_capacity_assessment'),
+#         ForeignKeyConstraint(['modality_id'], ['modalities.id'], ondelete='CASCADE', name='agreements_modality_id_foreign'),
+#         ForeignKeyConstraint(['pillar_id'], ['pillars.id'], name='agreements_pillar_id_foreign'),
+#         ForeignKeyConstraint(['prevou_study_id'], ['previous_studies.id'], name='agreements_prevous_study_id_fkey'),
+#         ForeignKeyConstraint(['program_id'], ['programs.id'], name='agreements_program_id_foreign'),
+#         ForeignKeyConstraint(['region_id'], ['regions.id'], name='agreements_region_id_foreign'),
+#         PrimaryKeyConstraint('id', name='agreements_pkey'),
+#         UniqueConstraint('agreement_id', 'agreement_type_id', 'year', 'local', name='agreements_agreement_id_agreement_type_id_year_local_unique'),
+#         UniqueConstraint('agreement_id', 'name', name='agreements_agreement_id_name_unique'),
+#         Index('agreements_name_index', 'name'),
+#         Index('agreements_pillar_id_index', 'pillar_id'),
+#         Index('agreements_year_index', 'year')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     is_currency_usd: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     policy_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     name: Mapped[Optional[str]] = mapped_column(CITEXT)
+#     code: Mapped[Optional[str]] = mapped_column(String(100))
+#     local: Mapped[Optional[int]] = mapped_column(Integer)
+#     description: Mapped[Optional[str]] = mapped_column(CITEXT)
+#     value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     year: Mapped[Optional[int]] = mapped_column(Integer)
+#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     finish_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     signature_fpn: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     signature_ei: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     file_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     signature_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     time_limit: Mapped[Optional[str]] = mapped_column(String(255))
+#     policy_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     liquidation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     final_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     program_id: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'1'::bigint"))
+#     pillar_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     agreement_type_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     agreement_stage_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     agreement_origin_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     region_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     marking: Mapped[Optional[str]] = mapped_column(String(255))
+#     priority: Mapped[Optional[str]] = mapped_column(String(255), server_default=text("'Bajo'::character varying"))
+#     notes: Mapped[Optional[str]] = mapped_column(Text)
+#     is_valid: Mapped[Optional[bool]] = mapped_column(Boolean)
+#     observations: Mapped[Optional[str]] = mapped_column(Text)
+#     products: Mapped[Optional[str]] = mapped_column(Text)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     alert: Mapped[Optional[str]] = mapped_column(String(40), server_default=text('NULL::character varying'))
+#     liquidation_file_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     finish_file_record_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     general_remarks: Mapped[Optional[str]] = mapped_column(Text)
+#     modality_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     email_notifications: Mapped[Optional[str]] = mapped_column(String(580))
+#     executed_value: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     financial_progress: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(20, 4))
+#     summary: Mapped[Optional[str]] = mapped_column(String(5000))
+#     total_value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(45, 2))
+#     financial_cutoff_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     value_executes_fpn: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     value_executes_entity: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     counterpart_execution_progress: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     ei_executed_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     fpn_executed_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     total_value_executes_FPN: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     total_value_executes_EI: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     last_report_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     contract_file_sharepoint: Mapped[Optional[str]] = mapped_column(Text)
+#     shared_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
+#     shared_products_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
+#     village: Mapped[Optional[str]] = mapped_column(String(400000))
+#     hectares: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(12, 2))
+#     beneficiaries: Mapped[Optional[int]] = mapped_column(Integer)
+#     advance_hectares: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(12, 2))
+#     advance_beneficiaries: Mapped[Optional[int]] = mapped_column(Integer)
+#     hectares_beneficiaries_updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     have_aatis: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
+#     aatis: Mapped[Optional[str]] = mapped_column(Text)
+#     councils: Mapped[Optional[str]] = mapped_column(Text)
+#     resguard: Mapped[Optional[str]] = mapped_column(Text)
+#     municipality: Mapped[Optional[str]] = mapped_column(Text)
+#     department: Mapped[Optional[str]] = mapped_column(Text)
+#     legal_observations: Mapped[Optional[str]] = mapped_column(Text)
+#     acquisitions_observations: Mapped[Optional[str]] = mapped_column(Text)
+#     uer_observations: Mapped[Optional[str]] = mapped_column(Text)
+#     capacity_assessment_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     guid: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, server_default=text('gen_random_uuid()'))
+#     justification: Mapped[Optional[str]] = mapped_column(Text)
+#     precedents: Mapped[Optional[str]] = mapped_column(Text)
+#     prevou_study_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     scope: Mapped[Optional[str]] = mapped_column(Text)
+
+#     agreement: Mapped[Optional['Agreements']] = relationship('Agreements', remote_side=[id], back_populates='agreement_reverse')
+#     agreement_reverse: Mapped[list['Agreements']] = relationship('Agreements', remote_side=[agreement_id], back_populates='agreement')
+#     agreement_origin: Mapped[Optional['AgreementOrigins']] = relationship('AgreementOrigins', back_populates='agreements')
+#     agreement_stage: Mapped[Optional['AgreementStages']] = relationship('AgreementStages', back_populates='agreements')
+#     agreement_type: Mapped[Optional['AgreementTypes']] = relationship('AgreementTypes', back_populates='agreements')
+#     capacity_assessment: Mapped[Optional['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='agreements')
+#     modality: Mapped[Optional['Modalities']] = relationship('Modalities', back_populates='agreements')
+#     pillar: Mapped[Optional['Pillars']] = relationship('Pillars', back_populates='agreements')
+#     prevou_study: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', foreign_keys=[prevou_study_id], back_populates='agreements_prevou_study')
+#     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='agreements')
+#     region: Mapped[Optional['Regions']] = relationship('Regions', back_populates='agreements')
+#     previous_studies_framework_agreement: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', foreign_keys='[PreviousStudies.framework_agreement_id]', back_populates='framework_agreement')
+#     agreements_core: Mapped[list['AgreementsCore']] = relationship('AgreementsCore', back_populates='agreement')
+#     agreements_products: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', back_populates='agreements')
+#     audit_meetings_committees: Mapped[list['AuditMeetingsCommittees']] = relationship('AuditMeetingsCommittees', back_populates='agreements')
+#     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='agreement')
+#     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='agreement')
+#     annotations: Mapped[list['Annotations']] = relationship('Annotations', back_populates='agreement')
+#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='agreement')
+#     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='agreements')
+#     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='agreement')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='agreement')
 
 
 # class ApprovalCategories(Base):
@@ -249,8 +373,8 @@
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
 
 #     audit_acquisitions: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', back_populates='code_')
-#     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='code_')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='code')
+#     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='code_')
 #     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='code_')
 
 
@@ -396,8 +520,8 @@
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
 
 #     audit_acquisitions: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', back_populates='expense_category')
-#     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='expense_category')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='expense_category')
+#     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='expense_category')
 #     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='expense_categories')
 #     contracts: Mapped[list['Contracts']] = relationship('Contracts', back_populates='expense_category')
 #     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='expense_category')
@@ -432,6 +556,16 @@
 
 #     audit_acquisitions: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', back_populates='general_cat')
 #     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='general_cat')
+
+
+# class Holidays(Base):
+#     __tablename__ = 'holidays'
+#     __table_args__ = (
+#         PrimaryKeyConstraint('date', name='holidays_pkey'),
+#     )
+
+#     date: Mapped[datetime.date] = mapped_column(Date, primary_key=True)
+#     description: Mapped[str] = mapped_column(String(255), nullable=False)
 
 
 # class ImplementerTypes(Base):
@@ -552,9 +686,9 @@
 #     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
 
-#     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='modality')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='modality')
 #     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='modality')
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='modality')
+#     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='modality')
 
 
 # class Modules(Base):
@@ -852,6 +986,68 @@
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
 
 
+# class PreviousStudies(Base):
+#     __tablename__ = 'previous_studies'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['agreement_type_id'], ['agreement_types.id'], name='fk_previous_studies_agreement_type_id'),
+#         ForeignKeyConstraint(['approval_request_id'], ['approval_requests.approval_request_id'], name='fk_previous_studies_approval_request'),
+#         ForeignKeyConstraint(['capacity_assessment_id'], ['capacity_assessments.id'], name='fk_previous_studies_capacity_assessments'),
+#         ForeignKeyConstraint(['framework_agreement_id'], ['agreements.id'], name='fk_previous_studies_agreements'),
+#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='fk_previous_studies_implemeters'),
+#         ForeignKeyConstraint(['modality_id'], ['modalities.id'], name='fk_previous_studies_modality_id'),
+#         ForeignKeyConstraint(['persons_id'], ['persons.id'], name='fk_previous_studies_persons'),
+#         ForeignKeyConstraint(['previous_studies_states_id'], ['previous_studies_states.id'], name='fk_previous_studies_previous_studies_states'),
+#         ForeignKeyConstraint(['program_id'], ['programs.id'], name='fk_previous_studies_programs'),
+#         PrimaryKeyConstraint('id', name='previous_studies_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     precedents: Mapped[str] = mapped_column(Text, nullable=False)
+#     justification: Mapped[Optional[str]] = mapped_column(Text)
+#     scope: Mapped[Optional[str]] = mapped_column(Text)
+#     overall_objective: Mapped[Optional[str]] = mapped_column(Text)
+#     term: Mapped[Optional[str]] = mapped_column(Text)
+#     obligations: Mapped[Optional[str]] = mapped_column(Text)
+#     supervisor: Mapped[Optional[str]] = mapped_column(Text)
+#     user_session: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     create_date: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
+#     total_value: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     contributions_ei: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     total_value_executes_fpn: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     total_value_executes_ei: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     implementer_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     persons_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     capacity_assessment_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     approval_request_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     contributions_fpn: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     estimated_term: Mapped[Optional[str]] = mapped_column(Text)
+#     guid: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, server_default=text('gen_random_uuid()'))
+#     program_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     code: Mapped[Optional[str]] = mapped_column(Text)
+#     previous_studies_states_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     agreement_type_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     modality_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     is_specifi_minute: Mapped[Optional[bool]] = mapped_column(Boolean)
+#     framework_agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     contact_ei: Mapped[Optional[str]] = mapped_column(Text)
+#     participants_ei: Mapped[Optional[str]] = mapped_column(Text)
+
+#     agreements_prevou_study: Mapped[list['Agreements']] = relationship('Agreements', foreign_keys='[Agreements.prevou_study_id]', back_populates='prevou_study')
+#     agreement_type: Mapped[Optional['AgreementTypes']] = relationship('AgreementTypes', back_populates='previous_studies')
+#     approval_request: Mapped[Optional['ApprovalRequests']] = relationship('ApprovalRequests', back_populates='previous_studies')
+#     capacity_assessment: Mapped[Optional['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='previous_studies')
+#     framework_agreement: Mapped[Optional['Agreements']] = relationship('Agreements', foreign_keys=[framework_agreement_id], back_populates='previous_studies_framework_agreement')
+#     implementer: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='previous_studies')
+#     modality: Mapped[Optional['Modalities']] = relationship('Modalities', back_populates='previous_studies')
+#     persons: Mapped[Optional['Persons']] = relationship('Persons', back_populates='previous_studies')
+#     previous_studies_states: Mapped[Optional['PreviousStudiesStates']] = relationship('PreviousStudiesStates', back_populates='previous_studies')
+#     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='previous_studies')
+#     agreements_products: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', back_populates='previous_studies')
+#     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='previous_studies')
+#     risks: Mapped[list['Risks']] = relationship('Risks', back_populates='previous_studies')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='previous_studies')
+
+
 # class PreviousStudiesStates(Base):
 #     __tablename__ = 'previous_studies_states'
 #     __table_args__ = (
@@ -909,13 +1105,13 @@
 #     first_alert_approval: Mapped[Optional[int]] = mapped_column(Integer)
 #     secod_alert_approval: Mapped[Optional[int]] = mapped_column(Integer)
 
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='program')
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='program')
 #     approval_flows: Mapped[list['ApprovalFlows']] = relationship('ApprovalFlows', back_populates='program')
 #     documents_approval: Mapped[list['DocumentsApproval']] = relationship('DocumentsApproval', back_populates='program')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='program')
 #     users_programs: Mapped[list['UsersPrograms']] = relationship('UsersPrograms', back_populates='program')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='program')
 #     travel_requests: Mapped[list['TravelRequests']] = relationship('TravelRequests', back_populates='program')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='program')
 #     contracts: Mapped[list['Contracts']] = relationship('Contracts', back_populates='program')
 
 
@@ -974,9 +1170,9 @@
 #     lat: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(7, 7))
 #     long: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(7, 7))
 
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='region')
 #     region: Mapped[Optional['Regions']] = relationship('Regions', remote_side=[id], back_populates='region_reverse')
 #     region_reverse: Mapped[list['Regions']] = relationship('Regions', remote_side=[region_id], back_populates='region')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='region')
 #     travel_accommodations: Mapped[list['TravelAccommodations']] = relationship('TravelAccommodations', back_populates='municipality')
 #     travel_itineraries_destination_municipality: Mapped[list['TravelItineraries']] = relationship('TravelItineraries', foreign_keys='[TravelItineraries.destination_municipality_id]', back_populates='destination_municipality')
 #     travel_itineraries_origin_municipality: Mapped[list['TravelItineraries']] = relationship('TravelItineraries', foreign_keys='[TravelItineraries.origin_municipality_id]', back_populates='origin_municipality')
@@ -1204,7 +1400,9 @@
 #     Column('approved_label', Text),
 #     Column('adjustment_label', Text),
 #     Column('pending_label', Text),
-#     Column('assign_reviewer', Boolean)
+#     Column('assign_reviewer', Boolean),
+#     Column('enable_delegation', Boolean),
+#     Column('configuration_rules', Text)
 # )
 
 
@@ -1229,7 +1427,9 @@
 #     Column('approval_category', Text),
 #     Column('guid', Uuid),
 #     Column('approval_route_status', Text),
-#     Column('is_supervisor', Boolean)
+#     Column('is_supervisor', Boolean),
+#     Column('origin_user_id', Integer),
+#     Column('origin_approval_rol_id', Integer)
 # )
 
 
@@ -1357,6 +1557,68 @@
 #     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='access')
 
 
+# class AgreementsCore(Base):
+#     __tablename__ = 'agreements_core'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], ondelete='CASCADE', name='agreements_core_agreement_id_foreign'),
+#         ForeignKeyConstraint(['core_id'], ['core_category.id'], ondelete='CASCADE', name='agreements_core_core_id_foreign'),
+#         PrimaryKeyConstraint('agreement_id', 'core_id', name='agreements_core_pkey')
+#     )
+
+#     agreement_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     core_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     porcentages_core: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(8, 2))
+
+#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='agreements_core')
+#     core: Mapped['CoreCategory'] = relationship('CoreCategory', back_populates='agreements_core')
+
+
+# class AgreementsProducts(Base):
+#     __tablename__ = 'agreements_products'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['id_agreement'], ['agreements.id'], name='agreements_products_id_agreement_foreign'),
+#         ForeignKeyConstraint(['id_duplicate_product'], ['agreements_products.id'], ondelete='SET NULL', name='fk_duplicate_product'),
+#         ForeignKeyConstraint(['id_product'], ['agreements_products.id'], name='fk_agreements_products'),
+#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_agreements_products_previous_studies'),
+#         ForeignKeyConstraint(['state_id'], ['products_state.id'], name='agreements_products_state_id_foreign'),
+#         PrimaryKeyConstraint('id', name='agreements_products_pkey'),
+#         Index('idx_duplicate_product', 'id_duplicate_product')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     id_agreement: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     product: Mapped[str] = mapped_column(Text, nullable=False)
+#     id_product: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     code: Mapped[Optional[str]] = mapped_column(String(255))
+#     quantity: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
+#     value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
+#     unit_measure: Mapped[Optional[str]] = mapped_column(Text)
+#     expected_fulfillment_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     delivery_date: Mapped[Optional[datetime.time]] = mapped_column(TIME(precision=0))
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     shared_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
+#     observations: Mapped[Optional[str]] = mapped_column(Text)
+#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     validation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     state_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     approval_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     id_duplicate_product: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     session: Mapped[Optional[str]] = mapped_column(Text)
+#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+
+#     agreements: Mapped['Agreements'] = relationship('Agreements', back_populates='agreements_products')
+#     agreements_products: Mapped[Optional['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id], foreign_keys=[id_duplicate_product], back_populates='agreements_products_reverse')
+#     agreements_products_reverse: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id_duplicate_product], foreign_keys=[id_duplicate_product], back_populates='agreements_products')
+#     agreements_products_: Mapped[Optional['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id], foreign_keys=[id_product], back_populates='agreements_products__reverse')
+#     agreements_products__reverse: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id_product], foreign_keys=[id_product], back_populates='agreements_products_')
+#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreements_products')
+#     state: Mapped[Optional['ProductsState']] = relationship('ProductsState', back_populates='agreements_products')
+#     disbursement_products: Mapped[list['DisbursementProducts']] = relationship('DisbursementProducts', back_populates='product')
+
+
 # class ApprovalFlows(Base):
 #     __tablename__ = 'approval_flows'
 #     __table_args__ = (
@@ -1377,12 +1639,48 @@
 #     program_id: Mapped[Optional[int]] = mapped_column(Integer)
 #     template: Mapped[Optional[str]] = mapped_column(Text)
 #     is_parallel_approval: Mapped[Optional[bool]] = mapped_column(Boolean)
+#     configuration_rules: Mapped[Optional[str]] = mapped_column(Text)
 
 #     category: Mapped['ApprovalCategories'] = relationship('ApprovalCategories', back_populates='approval_flows')
 #     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='approval_flows')
 #     approval_flow_steps: Mapped[list['ApprovalFlowSteps']] = relationship('ApprovalFlowSteps', back_populates='approval_flow')
 #     approval_flows_terms_reference_columns: Mapped[list['ApprovalFlowsTermsReferenceColumns']] = relationship('ApprovalFlowsTermsReferenceColumns', back_populates='approval_flow')
 #     approval_requests: Mapped[list['ApprovalRequests']] = relationship('ApprovalRequests', back_populates='approval_workflow')
+
+
+# class AuditMeetingsCommittees(Base):
+#     __tablename__ = 'audit_meetings_committees'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['id_agreement'], ['agreements.id'], name='audit_meetings_committees_id_agreement_foreign'),
+#         ForeignKeyConstraint(['id_state'], ['state_audit_meetings_committees.id'], name='audit_meetings_committees_id_state_foreign'),
+#         ForeignKeyConstraint(['id_type'], ['type_audit_meetings_committees.id'], name='audit_meetings_committees_id_type_foreign'),
+#         PrimaryKeyConstraint('id', name='audit_meetings_committees_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     start_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     end_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     audit_firm: Mapped[Optional[str]] = mapped_column(Text)
+#     scheduled_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     visit_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     report_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     id_type: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     attendees: Mapped[Optional[str]] = mapped_column(Text)
+#     conclusions: Mapped[Optional[str]] = mapped_column(Text)
+#     id_state: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     id_agreement: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     execution_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     agenda: Mapped[Optional[str]] = mapped_column(Text)
+#     meeting_proceedings: Mapped[Optional[str]] = mapped_column(Text)
+#     location: Mapped[Optional[str]] = mapped_column(Text)
+#     committee_meet_number: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     support_link: Mapped[Optional[str]] = mapped_column(Text)
+#     recording_link: Mapped[Optional[str]] = mapped_column(Text)
+
+#     agreements: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='audit_meetings_committees')
+#     state_audit_meetings_committees: Mapped[Optional['StateAuditMeetingsCommittees']] = relationship('StateAuditMeetingsCommittees', back_populates='audit_meetings_committees')
+#     type_audit_meetings_committees: Mapped[Optional['TypeAuditMeetingsCommittees']] = relationship('TypeAuditMeetingsCommittees', back_populates='audit_meetings_committees')
+#     audit_meetings_committees_detail: Mapped[list['AuditMeetingsCommitteesDetail']] = relationship('AuditMeetingsCommitteesDetail', back_populates='audit_meetings_committees')
 
 
 # class Controls(Base):
@@ -1399,6 +1697,37 @@
 
 #     module: Mapped['Modules'] = relationship('Modules', back_populates='controls')
 #     control_access: Mapped[list['ControlAccess']] = relationship('ControlAccess', back_populates='control')
+
+
+# class Disbursement(Base):
+#     __tablename__ = 'disbursement'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='fk_agreements_products_agreements'),
+#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_disbursement_previous_studies'),
+#         ForeignKeyConstraint(['state_id'], ['disbursement_state.id'], name='fk_disbursement_state'),
+#         PrimaryKeyConstraint('id', name='disbursement_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(True, 0))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
+#     value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
+#     scheduled_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     validation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     approval_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     number_disbursement: Mapped[Optional[int]] = mapped_column(Integer)
+#     disbursement_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     state_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     documento_soporte: Mapped[Optional[str]] = mapped_column(Text)
+#     observations: Mapped[Optional[str]] = mapped_column(Text)
+#     agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+
+#     agreement: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='disbursement')
+#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='disbursement')
+#     state: Mapped[Optional['DisbursementState']] = relationship('DisbursementState', back_populates='disbursement')
+#     disbursement_products: Mapped[list['DisbursementProducts']] = relationship('DisbursementProducts', back_populates='disbursement')
 
 
 # class DocumentsApproval(Base):
@@ -1448,17 +1777,17 @@
 #     manager: Mapped[Optional[str]] = mapped_column(String(255))
 #     sicof_name: Mapped[Optional[str]] = mapped_column(String(225))
 
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='implementer')
 #     document_types: Mapped['DocumentTypes'] = relationship('DocumentTypes', back_populates='implementers')
 #     type: Mapped[Optional['ImplementerTypes']] = relationship('ImplementerTypes', back_populates='implementers')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='implementer')
 #     audit_acquisitions_person_executer: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', foreign_keys='[AuditAcquisitions.person_id_executer]', back_populates='person_executer')
 #     audit_acquisitions_person_implementer: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', foreign_keys='[AuditAcquisitions.person_id_implementer]', back_populates='person_implementer')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='implementer')
+#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='implementer')
 #     upt_acquisitions_person_executer: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', foreign_keys='[UptAcquisitions.person_id_executer]', back_populates='person_executer')
 #     upt_acquisitions_person_implementer: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', foreign_keys='[UptAcquisitions.person_id_implementer]', back_populates='person_implementer')
-#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='implementer')
-#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='implementer')
 #     acquisition_implementer: Mapped[list['AcquisitionImplementer']] = relationship('AcquisitionImplementer', back_populates='implementer')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='implementer')
 
 
 # class MapColumnsTermsReference(Base):
@@ -1568,13 +1897,14 @@
 #     phone: Mapped[Optional[str]] = mapped_column(String(255))
 #     source: Mapped[Optional[str]] = mapped_column(String(255))
 #     person_type: Mapped[Optional[str]] = mapped_column(String(255))
+#     full_name: Mapped[Optional[str]] = mapped_column(Text, Computed("initcap(btrim((((((((COALESCE(first_name, ''::citext))::text || ' '::text) || (COALESCE(other_name, ''::citext))::text) || ' '::text) || (COALESCE(last_name, ''::citext))::text) || ' '::text) || (COALESCE(other_last_name, ''::citext))::text)))", persisted=True))
 
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='persons')
 #     document_types: Mapped['DocumentTypes'] = relationship('DocumentTypes', back_populates='persons')
+#     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='person')
 #     pillars: Mapped[list['Pillars']] = relationship('Pillars', back_populates='person')
 #     users: Mapped[Optional['Users']] = relationship('Users', uselist=False, back_populates='person')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='persons')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='persons')
-#     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='person')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='person')
 #     terms_reference_coordinator: Mapped[list['TermsReference']] = relationship('TermsReference', foreign_keys='[TermsReference.coordinator]', back_populates='persons')
 #     terms_reference_immediate_supervisor: Mapped[list['TermsReference']] = relationship('TermsReference', foreign_keys='[TermsReference.immediate_supervisor]', back_populates='persons_')
@@ -1615,6 +1945,22 @@
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='pid')
 #     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='pid')
 #     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='pid')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='pid')
+
+
+# class Risks(Base):
+#     __tablename__ = 'risks'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_risks_previous_studies'),
+#         PrimaryKeyConstraint('id', name='risks_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+#     risk: Mapped[str] = mapped_column(Text, nullable=False)
+#     mitigation: Mapped[str] = mapped_column(Text, nullable=False)
+#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+
+#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='risks')
 
 
 # t_role_has_permissions = Table(
@@ -1665,6 +2011,28 @@
 #     agreement_type_2: Mapped['AgreementTypes'] = relationship('AgreementTypes', foreign_keys=[agreement_type_id_2], back_populates='type_rules_agreement_type_2')
 
 
+# class AccessAgreementPerson(Base):
+#     __tablename__ = 'access_agreement_person'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['access_id'], ['accesses.id'], name='access_agreement_person_access_id_foreign'),
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='access_agreement_person_agreement_id_foreign'),
+#         ForeignKeyConstraint(['person_id'], ['persons.id'], name='access_agreement_person_person_id_foreign'),
+#         PrimaryKeyConstraint('id', name='access_agreement_person_pkey'),
+#         UniqueConstraint('agreement_id', 'person_id', 'access_id', name='access_agreement_person_agreement_id_person_id_access_id_unique')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     person_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     access_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+
+#     access: Mapped['Accesses'] = relationship('Accesses', back_populates='access_agreement_person')
+#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='access_agreement_person')
+#     person: Mapped['Persons'] = relationship('Persons', back_populates='access_agreement_person')
+
+
 # class ApprovalFlowSteps(Base):
 #     __tablename__ = 'approval_flow_steps'
 #     __table_args__ = (
@@ -1698,6 +2066,7 @@
 #     assign_reviewer: Mapped[Optional[bool]] = mapped_column(Boolean)
 #     pending_label: Mapped[Optional[str]] = mapped_column(Text)
 #     days_for_approval: Mapped[Optional[int]] = mapped_column(Integer)
+#     enable_delegation: Mapped[Optional[bool]] = mapped_column(Boolean)
 
 #     approval_flow: Mapped['ApprovalFlows'] = relationship('ApprovalFlows', back_populates='approval_flow_steps')
 #     approval_role: Mapped['ApprovalRoles'] = relationship('ApprovalRoles', back_populates='approval_flow_steps')
@@ -1743,11 +2112,44 @@
 #     instrument_code: Mapped[Optional[str]] = mapped_column(Text)
 #     guid: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, server_default=text('gen_random_uuid()'))
 
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='approval_request')
 #     approval_status: Mapped[Optional['ApprovalStatus']] = relationship('ApprovalStatus', back_populates='approval_requests')
 #     approval_workflow: Mapped[Optional['ApprovalFlows']] = relationship('ApprovalFlows', back_populates='approval_requests')
 #     approval_request_history: Mapped[list['ApprovalRequestHistory']] = relationship('ApprovalRequestHistory', back_populates='approval_request')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='approval_request')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='approval_request')
+
+
+# class AuditMeetingsCommitteesDetail(Base):
+#     __tablename__ = 'audit_meetings_committees_detail'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['id_audit_meeting_committees'], ['audit_meetings_committees.id'], name='audit_meetings_committees_detail_id_audit_meeting_committees_fo'),
+#         ForeignKeyConstraint(['id_state'], ['state_detail_audit_meetings_committees.id'], name='audit_meetings_committees_detail_id_state_foreign'),
+#         PrimaryKeyConstraint('id', name='audit_meetings_committees_detail_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     id_audit_meeting_committees: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     reference_number: Mapped[Optional[str]] = mapped_column(Text)
+#     description_finding: Mapped[Optional[str]] = mapped_column(Text)
+#     responsible_entity: Mapped[Optional[str]] = mapped_column(Text)
+#     responsible_professional: Mapped[Optional[str]] = mapped_column(Text)
+#     id_state: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     followup: Mapped[Optional[str]] = mapped_column(Text)
+#     due_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     last_followup_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     audit_topic: Mapped[Optional[str]] = mapped_column(Text)
+#     auditee_response: Mapped[Optional[str]] = mapped_column(Text)
+#     auditor_analysis: Mapped[Optional[str]] = mapped_column(Text)
+#     finding_code: Mapped[Optional[str]] = mapped_column(Text)
+#     effect: Mapped[Optional[str]] = mapped_column(Text)
+#     rate: Mapped[Optional[str]] = mapped_column(Text)
+#     action_plan: Mapped[Optional[str]] = mapped_column(Text)
+#     scheduled_date_action_plan_implementation: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     responsible: Mapped[Optional[str]] = mapped_column(Text)
+#     action_plan_implementation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+
+#     audit_meetings_committees: Mapped[Optional['AuditMeetingsCommittees']] = relationship('AuditMeetingsCommittees', back_populates='audit_meetings_committees_detail')
+#     state_detail_audit_meetings_committees: Mapped[Optional['StateDetailAuditMeetingsCommittees']] = relationship('StateDetailAuditMeetingsCommittees', back_populates='audit_meetings_committees_detail')
 
 
 # class ControlAccess(Base):
@@ -1767,6 +2169,22 @@
 #     role: Mapped[Optional['Roles']] = relationship('Roles', back_populates='control_access')
 
 
+# class DisbursementProducts(Base):
+#     __tablename__ = 'disbursement_products'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['disbursement_id'], ['disbursement.id'], name='fk_disbursement'),
+#         ForeignKeyConstraint(['product_id'], ['agreements_products.id'], name='fk_disbursement_product'),
+#         PrimaryKeyConstraint('id', name='disbursement_products_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     disbursement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     product_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+#     disbursement: Mapped['Disbursement'] = relationship('Disbursement', back_populates='disbursement_products')
+#     product: Mapped['AgreementsProducts'] = relationship('AgreementsProducts', back_populates='disbursement_products')
+
+
 # class DocumentsTypesAgreements(Base):
 #     __tablename__ = 'documents_types_agreements'
 #     __table_args__ = (
@@ -1783,6 +2201,7 @@
 #     number: Mapped[Optional[int]] = mapped_column(Integer)
 #     template_path: Mapped[Optional[str]] = mapped_column(Text)
 #     is_active: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('true'))
+#     is_deleted: Mapped[Optional[bool]] = mapped_column(Boolean)
 
 #     documents_approval: Mapped['DocumentsApproval'] = relationship('DocumentsApproval', back_populates='documents_types_agreements')
 #     attachment_agreement: Mapped[list['AttachmentAgreement']] = relationship('AttachmentAgreement', back_populates='documents_types_agreements')
@@ -1805,10 +2224,10 @@
 #     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
 #     person_id: Mapped[Optional[int]] = mapped_column(Integer)
 
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='pillar')
 #     person: Mapped[Optional['Persons']] = relationship('Persons', back_populates='pillars')
 #     activities: Mapped[list['Activities']] = relationship('Activities', back_populates='pillar')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='pillar')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='pillar')
 #     contracts: Mapped[list['Contracts']] = relationship('Contracts', back_populates='pillar')
 
 
@@ -1848,6 +2267,7 @@
 
 #     document_types: Mapped['DocumentTypes'] = relationship('DocumentTypes', back_populates='users')
 #     person: Mapped[Optional['Persons']] = relationship('Persons', back_populates='users')
+#     annotations: Mapped[list['Annotations']] = relationship('Annotations', back_populates='user')
 #     approval_role_users: Mapped[list['ApprovalRoleUsers']] = relationship('ApprovalRoleUsers', back_populates='user')
 #     model_has_roles: Mapped[list['ModelHasRoles']] = relationship('ModelHasRoles', back_populates='model')
 #     notifications: Mapped[list['Notifications']] = relationship('Notifications', back_populates='user')
@@ -1860,7 +2280,6 @@
 #     users_programs: Mapped[list['UsersPrograms']] = relationship('UsersPrograms', back_populates='user')
 #     observations: Mapped[list['Observations']] = relationship('Observations', back_populates='users')
 #     travel_requests: Mapped[list['TravelRequests']] = relationship('TravelRequests', back_populates='traveler_user')
-#     annotations: Mapped[list['Annotations']] = relationship('Annotations', back_populates='user')
 
 
 # class Activities(Base):
@@ -1887,13 +2306,36 @@
 #     availabilities: Mapped[list['Availabilities']] = relationship('Availabilities', back_populates='activity')
 #     commitments: Mapped[list['Commitments']] = relationship('Commitments', back_populates='activity')
 #     hws: Mapped[list['Hws']] = relationship('Hws', back_populates='activity')
+#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='activity')
 #     payment_orders: Mapped[list['PaymentOrders']] = relationship('PaymentOrders', back_populates='activity')
 #     travel_requests: Mapped[list['TravelRequests']] = relationship('TravelRequests', back_populates='activity')
 #     upt_acquisitions: Mapped[list['UptAcquisitions']] = relationship('UptAcquisitions', back_populates='activity')
-#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='activity')
 #     terms_reference_activity: Mapped[list['TermsReference']] = relationship('TermsReference', foreign_keys='[TermsReference.activity_id]', back_populates='activity')
 #     terms_reference_component: Mapped[list['TermsReference']] = relationship('TermsReference', foreign_keys='[TermsReference.component]', back_populates='activities')
 #     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='activity')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='activity')
+
+
+# class Annotations(Base):
+#     __tablename__ = 'annotations'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], ondelete='CASCADE', name='annotations_agreement_id_foreign'),
+#         ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE', name='annotations_user_id_foreign'),
+#         PrimaryKeyConstraint('id', name='annotations_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     name: Mapped[str] = mapped_column(CITEXT, nullable=False)
+#     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     annotated_at: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     description: Mapped[Optional[str]] = mapped_column(CITEXT)
+#     user_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+
+#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='annotations')
+#     user: Mapped[Optional['Users']] = relationship('Users', back_populates='annotations')
 
 
 # class ApprovalRequestHistory(Base):
@@ -1925,6 +2367,8 @@
 #     approver_user_id: Mapped[Optional[int]] = mapped_column(Integer)
 #     approved_by_user: Mapped[Optional[str]] = mapped_column(Text)
 #     state_label: Mapped[Optional[str]] = mapped_column(Text)
+#     origin_user_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     origin_approval_rol_id: Mapped[Optional[int]] = mapped_column(Integer)
 
 #     approval_request: Mapped['ApprovalRequests'] = relationship('ApprovalRequests', back_populates='approval_request_history')
 #     approval_role: Mapped['ApprovalRoles'] = relationship('ApprovalRoles', back_populates='approval_request_history')
@@ -1985,7 +2429,10 @@
 #     modality_id: Mapped[Optional[int]] = mapped_column(BigInteger)
 #     url_sharepoint_ec: Mapped[Optional[str]] = mapped_column(Text)
 #     pillar_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     is_deleted: Mapped[Optional[bool]] = mapped_column(Boolean)
 
+#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='capacity_assessment')
+#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='capacity_assessment')
 #     approval_request: Mapped[Optional['ApprovalRequests']] = relationship('ApprovalRequests', back_populates='capacity_assessments')
 #     capacity_assessments_states: Mapped[Optional['CapacityAssessmentsStates']] = relationship('CapacityAssessmentsStates', back_populates='capacity_assessments')
 #     implementer: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='capacity_assessments')
@@ -1995,8 +2442,6 @@
 #     pillar: Mapped[Optional['Pillars']] = relationship('Pillars', back_populates='capacity_assessments')
 #     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='capacity_assessments')
 #     attachment_agreement: Mapped[list['AttachmentAgreement']] = relationship('AttachmentAgreement', back_populates='capacity_assessments')
-#     previous_studies: Mapped[list['PreviousStudies']] = relationship('PreviousStudies', back_populates='capacity_assessment')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='capacity_assessment')
 
 
 # class ModelHasRoles(Base):
@@ -2336,6 +2781,69 @@
 #     rubro_: Mapped[Optional['Rubros']] = relationship('Rubros', back_populates='hws')
 
 
+# class Lines(Base):
+#     __tablename__ = 'lines'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['activity_id'], ['activities.id'], name='lines_activity_id_foreign'),
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='lines_agreement_id_foreign'),
+#         ForeignKeyConstraint(['code_id'], ['codes.id'], name='lines_code_id_foreign'),
+#         ForeignKeyConstraint(['expense_category_id'], ['expense_categories.id'], name='lines_expense_category_id_foreign'),
+#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='lines_implementer_id_foreign'),
+#         ForeignKeyConstraint(['line_id'], ['lines.id'], name='lines_line_id_foreign'),
+#         ForeignKeyConstraint(['person_id'], ['persons.id'], name='lines_person_id_foreign'),
+#         ForeignKeyConstraint(['pid_id'], ['pids.id'], name='lines_pid_id_foreign'),
+#         PrimaryKeyConstraint('id', name='lines_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     description: Mapped[str] = mapped_column(CITEXT, nullable=False)
+#     line_number: Mapped[int] = mapped_column(Integer, nullable=False)
+#     activity_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     pid_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     num_linea_paa: Mapped[str] = mapped_column(String(50), nullable=False)
+#     appropriate_value: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("'0'::bigint"))
+#     is_currency_usd: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     is_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     expense_category_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     onedrive_file: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     acquisition_reviewed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     aproveed_line_paa: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
+#     line_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     implementer_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     otrosi: Mapped[Optional[str]] = mapped_column(String(50))
+#     settle_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     accomplished_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
+#     observations: Mapped[Optional[str]] = mapped_column(Text)
+#     code_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     person_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     paa_version: Mapped[Optional[str]] = mapped_column(String(255))
+#     received_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     sent_date_ei_fpn: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     sent_date_adq_ei: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     assignment_fpn_ei_deadline: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     assignment_acquisition_deadline: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     reference_terms_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     evaluation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     excecution_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     contract_start_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+#     results_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
+
+#     activity: Mapped['Activities'] = relationship('Activities', back_populates='lines')
+#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='lines')
+#     code: Mapped[Optional['Codes']] = relationship('Codes', back_populates='lines')
+#     expense_category: Mapped['ExpenseCategories'] = relationship('ExpenseCategories', back_populates='lines')
+#     implementer: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='lines')
+#     line: Mapped[Optional['Lines']] = relationship('Lines', remote_side=[id], back_populates='line_reverse')
+#     line_reverse: Mapped[list['Lines']] = relationship('Lines', remote_side=[line_id], back_populates='line')
+#     person: Mapped[Optional['Persons']] = relationship('Persons', back_populates='lines')
+#     pid: Mapped['Pids'] = relationship('Pids', back_populates='lines')
+#     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='line')
+#     contract_line: Mapped[list['ContractLine']] = relationship('ContractLine', back_populates='line')
+
+
 # class Observations(Base):
 #     __tablename__ = 'observations'
 #     __table_args__ = (
@@ -2386,61 +2894,6 @@
 
 #     activity: Mapped[Optional['Activities']] = relationship('Activities', back_populates='payment_orders')
 #     rubro_: Mapped[Optional['Rubros']] = relationship('Rubros', back_populates='payment_orders')
-
-
-# class PreviousStudies(Base):
-#     __tablename__ = 'previous_studies'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['agreement_type_id'], ['agreement_types.id'], name='fk_previous_studies_agreement_type_id'),
-#         ForeignKeyConstraint(['approval_request_id'], ['approval_requests.approval_request_id'], name='fk_previous_studies_approval_request'),
-#         ForeignKeyConstraint(['capacity_assessment_id'], ['capacity_assessments.id'], name='fk_previous_studies_capacity_assessments'),
-#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='fk_previous_studies_implemeters'),
-#         ForeignKeyConstraint(['modality_id'], ['modalities.id'], name='fk_previous_studies_modality_id'),
-#         ForeignKeyConstraint(['persons_id'], ['persons.id'], name='fk_previous_studies_persons'),
-#         ForeignKeyConstraint(['previous_studies_states_id'], ['previous_studies_states.id'], name='fk_previous_studies_previous_studies_states'),
-#         ForeignKeyConstraint(['program_id'], ['programs.id'], name='fk_previous_studies_programs'),
-#         PrimaryKeyConstraint('id', name='previous_studies_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     precedents: Mapped[str] = mapped_column(Text, nullable=False)
-#     justification: Mapped[Optional[str]] = mapped_column(Text)
-#     scope: Mapped[Optional[str]] = mapped_column(Text)
-#     overall_objective: Mapped[Optional[str]] = mapped_column(Text)
-#     term: Mapped[Optional[str]] = mapped_column(Text)
-#     obligations: Mapped[Optional[str]] = mapped_column(Text)
-#     supervisor: Mapped[Optional[str]] = mapped_column(Text)
-#     user_session: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     create_date: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime)
-#     total_value: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     contributions_ei: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     total_value_executes_fpn: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     total_value_executes_ei: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     implementer_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     persons_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     capacity_assessment_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     approval_request_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     contributions_fpn: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     estimated_term: Mapped[Optional[str]] = mapped_column(Text)
-#     guid: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, server_default=text('gen_random_uuid()'))
-#     program_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     code: Mapped[Optional[str]] = mapped_column(Text)
-#     previous_studies_states_id: Mapped[Optional[int]] = mapped_column(Integer)
-#     agreement_type_id: Mapped[Optional[int]] = mapped_column(Integer)
-#     modality_id: Mapped[Optional[int]] = mapped_column(Integer)
-
-#     agreement_type: Mapped[Optional['AgreementTypes']] = relationship('AgreementTypes', back_populates='previous_studies')
-#     approval_request: Mapped[Optional['ApprovalRequests']] = relationship('ApprovalRequests', back_populates='previous_studies')
-#     capacity_assessment: Mapped[Optional['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='previous_studies')
-#     implementer: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='previous_studies')
-#     modality: Mapped[Optional['Modalities']] = relationship('Modalities', back_populates='previous_studies')
-#     persons: Mapped[Optional['Persons']] = relationship('Persons', back_populates='previous_studies')
-#     previous_studies_states: Mapped[Optional['PreviousStudiesStates']] = relationship('PreviousStudiesStates', back_populates='previous_studies')
-#     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='previous_studies')
-#     agreements: Mapped[list['Agreements']] = relationship('Agreements', back_populates='prevous_study')
-#     risks: Mapped[list['Risks']] = relationship('Risks', back_populates='previous_studies')
-#     agreements_products: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', back_populates='previous_studies')
-#     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='previous_studies')
 
 
 # class TravelRequests(Base):
@@ -2613,129 +3066,6 @@
 #     status_: Mapped[Optional['Padstatus']] = relationship('Padstatus', back_populates='upt_acquisitions')
 
 
-# class Agreements(Base):
-#     __tablename__ = 'agreements'
-#     __table_args__ = (
-#         CheckConstraint("priority::text = ANY (ARRAY['Alto'::character varying::text, 'Medio'::character varying::text, 'Bajo'::character varying::text])", name='agreements_priority_check'),
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='agreements_agreement_id_foreign'),
-#         ForeignKeyConstraint(['agreement_origin_id'], ['agreement_origins.id'], name='agreements_agreement_origin_id_foreign'),
-#         ForeignKeyConstraint(['agreement_stage_id'], ['agreement_stages.id'], name='agreements_agreement_stage_id_foreign'),
-#         ForeignKeyConstraint(['agreement_type_id'], ['agreement_types.id'], name='agreements_agreement_type_id_foreign'),
-#         ForeignKeyConstraint(['capacity_assessment_id'], ['capacity_assessments.id'], name='fk_agreements_capacity_assessment'),
-#         ForeignKeyConstraint(['modality_id'], ['modalities.id'], ondelete='CASCADE', name='agreements_modality_id_foreign'),
-#         ForeignKeyConstraint(['pillar_id'], ['pillars.id'], name='agreements_pillar_id_foreign'),
-#         ForeignKeyConstraint(['prevous_study_id'], ['previous_studies.id'], name='agreements_prevous_study_id_fkey'),
-#         ForeignKeyConstraint(['program_id'], ['programs.id'], name='agreements_program_id_foreign'),
-#         ForeignKeyConstraint(['region_id'], ['regions.id'], name='agreements_region_id_foreign'),
-#         PrimaryKeyConstraint('id', name='agreements_pkey'),
-#         UniqueConstraint('agreement_id', 'agreement_type_id', 'year', 'local', name='agreements_agreement_id_agreement_type_id_year_local_unique'),
-#         UniqueConstraint('agreement_id', 'name', name='agreements_agreement_id_name_unique'),
-#         Index('agreements_name_index', 'name'),
-#         Index('agreements_pillar_id_index', 'pillar_id'),
-#         Index('agreements_year_index', 'year')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     is_currency_usd: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
-#     policy_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
-#     name: Mapped[Optional[str]] = mapped_column(CITEXT)
-#     code: Mapped[Optional[str]] = mapped_column(String(100))
-#     local: Mapped[Optional[int]] = mapped_column(Integer)
-#     description: Mapped[Optional[str]] = mapped_column(CITEXT)
-#     value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     year: Mapped[Optional[int]] = mapped_column(Integer)
-#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     finish_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     signature_fpn: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     signature_ei: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     file_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     signature_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     time_limit: Mapped[Optional[str]] = mapped_column(String(255))
-#     policy_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     liquidation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     final_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     program_id: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'1'::bigint"))
-#     pillar_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     agreement_type_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     agreement_stage_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     agreement_origin_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     region_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     marking: Mapped[Optional[str]] = mapped_column(String(255))
-#     priority: Mapped[Optional[str]] = mapped_column(String(255), server_default=text("'Bajo'::character varying"))
-#     notes: Mapped[Optional[str]] = mapped_column(Text)
-#     is_valid: Mapped[Optional[bool]] = mapped_column(Boolean)
-#     observations: Mapped[Optional[str]] = mapped_column(Text)
-#     products: Mapped[Optional[str]] = mapped_column(Text)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     alert: Mapped[Optional[str]] = mapped_column(String(40), server_default=text('NULL::character varying'))
-#     liquidation_file_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     finish_file_record_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     general_remarks: Mapped[Optional[str]] = mapped_column(Text)
-#     modality_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     email_notifications: Mapped[Optional[str]] = mapped_column(String(580))
-#     executed_value: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     financial_progress: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(20, 4))
-#     summary: Mapped[Optional[str]] = mapped_column(String(5000))
-#     total_value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(45, 2))
-#     financial_cutoff_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     value_executes_fpn: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     value_executes_entity: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     counterpart_execution_progress: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     ei_executed_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     fpn_executed_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     total_value_executes_FPN: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     total_value_executes_EI: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     last_report_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     contract_file_sharepoint: Mapped[Optional[str]] = mapped_column(Text)
-#     shared_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
-#     shared_products_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
-#     village: Mapped[Optional[str]] = mapped_column(String(400000))
-#     hectares: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(12, 2))
-#     beneficiaries: Mapped[Optional[int]] = mapped_column(Integer)
-#     advance_hectares: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(12, 2))
-#     advance_beneficiaries: Mapped[Optional[int]] = mapped_column(Integer)
-#     hectares_beneficiaries_updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     have_aatis: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
-#     aatis: Mapped[Optional[str]] = mapped_column(Text)
-#     councils: Mapped[Optional[str]] = mapped_column(Text)
-#     resguard: Mapped[Optional[str]] = mapped_column(Text)
-#     municipality: Mapped[Optional[str]] = mapped_column(Text)
-#     department: Mapped[Optional[str]] = mapped_column(Text)
-#     legal_observations: Mapped[Optional[str]] = mapped_column(Text)
-#     acquisitions_observations: Mapped[Optional[str]] = mapped_column(Text)
-#     uer_observations: Mapped[Optional[str]] = mapped_column(Text)
-#     capacity_assessment_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     guid: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, server_default=text('gen_random_uuid()'))
-#     justification: Mapped[Optional[str]] = mapped_column(Text)
-#     precedents: Mapped[Optional[str]] = mapped_column(Text)
-#     prevous_study_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     scope: Mapped[Optional[str]] = mapped_column(Text)
-
-#     agreement: Mapped[Optional['Agreements']] = relationship('Agreements', remote_side=[id], back_populates='agreement_reverse')
-#     agreement_reverse: Mapped[list['Agreements']] = relationship('Agreements', remote_side=[agreement_id], back_populates='agreement')
-#     agreement_origin: Mapped[Optional['AgreementOrigins']] = relationship('AgreementOrigins', back_populates='agreements')
-#     agreement_stage: Mapped[Optional['AgreementStages']] = relationship('AgreementStages', back_populates='agreements')
-#     agreement_type: Mapped[Optional['AgreementTypes']] = relationship('AgreementTypes', back_populates='agreements')
-#     capacity_assessment: Mapped[Optional['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='agreements')
-#     modality: Mapped[Optional['Modalities']] = relationship('Modalities', back_populates='agreements')
-#     pillar: Mapped[Optional['Pillars']] = relationship('Pillars', back_populates='agreements')
-#     prevous_study: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreements')
-#     program: Mapped[Optional['Programs']] = relationship('Programs', back_populates='agreements')
-#     region: Mapped[Optional['Regions']] = relationship('Regions', back_populates='agreements')
-#     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='agreement')
-#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='agreement')
-#     agreements_core: Mapped[list['AgreementsCore']] = relationship('AgreementsCore', back_populates='agreement')
-#     agreements_products: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', back_populates='agreements')
-#     annotations: Mapped[list['Annotations']] = relationship('Annotations', back_populates='agreement')
-#     audit_meetings_committees: Mapped[list['AuditMeetingsCommittees']] = relationship('AuditMeetingsCommittees', back_populates='agreements')
-#     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='agreement')
-#     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='agreement')
-#     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='agreements')
-#     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='agreement')
-
-
 # class AttachmentTravelTp(Base):
 #     __tablename__ = 'attachment_travel_tp'
 #     __table_args__ = (
@@ -2755,19 +3085,87 @@
 #     travel_request: Mapped[Optional['TravelRequests']] = relationship('TravelRequests', back_populates='attachment_travel_tp')
 
 
-# class Risks(Base):
-#     __tablename__ = 'risks'
+# class TermsReference(Base):
+#     __tablename__ = 'terms_reference'
 #     __table_args__ = (
-#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_risks_previous_studies'),
-#         PrimaryKeyConstraint('id', name='risks_pkey')
+#         ForeignKeyConstraint(['activity_id'], ['activities.id'], name='fk_tr_activity'),
+#         ForeignKeyConstraint(['agreements_id'], ['agreements.id'], name='fk_tr_agreement'),
+#         ForeignKeyConstraint(['component'], ['activities.id'], name='fk_tr_component'),
+#         ForeignKeyConstraint(['coordinator'], ['persons.id'], name='fk_tr_coordinator'),
+#         ForeignKeyConstraint(['evaluation_method'], ['purchase_types.id'], name='fk_tr_evaluation_method'),
+#         ForeignKeyConstraint(['expense_categories_id'], ['expense_categories.id'], name='fk_tr_expense_category'),
+#         ForeignKeyConstraint(['immediate_supervisor'], ['persons.id'], name='fk_tr_immediate_supervisor'),
+#         ForeignKeyConstraint(['legal_representative'], ['persons.id'], name='fk_tr_legal_representative'),
+#         ForeignKeyConstraint(['line_id'], ['lines.id'], name='fk_tr_line'),
+#         ForeignKeyConstraint(['pid_id'], ['pids.id'], name='fk_tr_pid'),
+#         ForeignKeyConstraint(['position'], ['persons.id'], name='fk_tr_position'),
+#         ForeignKeyConstraint(['procurement_procedure'], ['purchase_types.id'], name='fk_tr_procurement_procedure'),
+#         ForeignKeyConstraint(['requester_name'], ['persons.id'], name='fk_tr_requester'),
+#         ForeignKeyConstraint(['rubro_id'], ['rubros.id'], name='fk_tr_rubro'),
+#         ForeignKeyConstraint(['selection_procedure'], ['purchase_types.id'], name='fk_tr_selection_procedure'),
+#         ForeignKeyConstraint(['supervisor'], ['persons.id'], name='fk_tr_supervisor'),
+#         PrimaryKeyConstraint('id', name='terms_reference_pkey')
 #     )
 
-#     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-#     risk: Mapped[str] = mapped_column(Text, nullable=False)
-#     mitigation: Mapped[str] = mapped_column(Text, nullable=False)
-#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     pid_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     rubro_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     expense_categories_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     selection_procedure: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     activity_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     evaluation_method: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     object: Mapped[Optional[str]] = mapped_column(Text)
+#     process_number: Mapped[Optional[int]] = mapped_column(Integer)
+#     scope: Mapped[Optional[str]] = mapped_column(Text)
+#     execution_period: Mapped[Optional[str]] = mapped_column(Text)
+#     place_execution: Mapped[Optional[str]] = mapped_column(Text)
+#     supervisor: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     educational_background: Mapped[Optional[str]] = mapped_column(Text)
+#     general_professional_experience: Mapped[Optional[str]] = mapped_column(Text)
+#     specific_professional_experience: Mapped[Optional[str]] = mapped_column(Text)
+#     background_analysis: Mapped[Optional[str]] = mapped_column(Text)
+#     proposed_methodology: Mapped[Optional[str]] = mapped_column(Text)
+#     justification: Mapped[Optional[str]] = mapped_column(Text)
+#     position: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     responsibilities: Mapped[Optional[str]] = mapped_column(Text)
+#     contract_type: Mapped[Optional[str]] = mapped_column(Text)
+#     budget_amount: Mapped[Optional[int]] = mapped_column(Integer)
+#     precedent: Mapped[Optional[str]] = mapped_column(Text)
+#     work_location: Mapped[Optional[str]] = mapped_column(Text)
+#     coordinator: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     minium_profile: Mapped[Optional[str]] = mapped_column(Text)
+#     proposal_validity: Mapped[Optional[str]] = mapped_column(Text)
+#     place_date_proposal: Mapped[Optional[str]] = mapped_column(Text)
+#     requester_name: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     procurement_procedure: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     specific_contractor_obligations: Mapped[Optional[str]] = mapped_column(Text)
+#     financial_capacity: Mapped[Optional[str]] = mapped_column(Text)
+#     company_bidder_profile: Mapped[Optional[str]] = mapped_column(Text)
+#     legal_representative: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     component: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     line_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     key_personnel: Mapped[Optional[str]] = mapped_column(Text)
+#     agreements_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     bidder_experience: Mapped[Optional[str]] = mapped_column(Text)
+#     immediate_supervisor: Mapped[Optional[int]] = mapped_column(BigInteger)
 
-#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='risks')
+#     activity: Mapped[Optional['Activities']] = relationship('Activities', foreign_keys=[activity_id], back_populates='terms_reference_activity')
+#     agreements: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='terms_reference')
+#     activities: Mapped[Optional['Activities']] = relationship('Activities', foreign_keys=[component], back_populates='terms_reference_component')
+#     persons: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[coordinator], back_populates='terms_reference_coordinator')
+#     purchase_types: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[evaluation_method], back_populates='terms_reference_evaluation_method')
+#     expense_categories: Mapped[Optional['ExpenseCategories']] = relationship('ExpenseCategories', back_populates='terms_reference')
+#     persons_: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[immediate_supervisor], back_populates='terms_reference_immediate_supervisor')
+#     persons1: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[legal_representative], back_populates='terms_reference_legal_representative')
+#     line: Mapped[Optional['Lines']] = relationship('Lines', back_populates='terms_reference')
+#     pid: Mapped[Optional['Pids']] = relationship('Pids', back_populates='terms_reference')
+#     persons2: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[position], back_populates='terms_reference_position')
+#     purchase_types_: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[procurement_procedure], back_populates='terms_reference_procurement_procedure')
+#     persons3: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[requester_name], back_populates='terms_reference_requester_name')
+#     rubro: Mapped[Optional['Rubros']] = relationship('Rubros', back_populates='terms_reference')
+#     purchase_types1: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[selection_procedure], back_populates='terms_reference_selection_procedure')
+#     persons4: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[supervisor], back_populates='terms_reference_supervisor')
+#     contracts: Mapped[list['Contracts']] = relationship('Contracts', back_populates='terms_reference')
 
 
 # class TravelAccommodations(Base):
@@ -2877,381 +3275,6 @@
 #     concept: Mapped[Optional['ExpenseAdvanceConcepts']] = relationship('ExpenseAdvanceConcepts', back_populates='travel_legalizations')
 #     regimen_type: Mapped['RegimenTypes'] = relationship('RegimenTypes', back_populates='travel_legalizations')
 #     travel_request: Mapped['TravelRequests'] = relationship('TravelRequests', back_populates='travel_legalizations')
-
-
-# class AccessAgreementPerson(Base):
-#     __tablename__ = 'access_agreement_person'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['access_id'], ['accesses.id'], name='access_agreement_person_access_id_foreign'),
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='access_agreement_person_agreement_id_foreign'),
-#         ForeignKeyConstraint(['person_id'], ['persons.id'], name='access_agreement_person_person_id_foreign'),
-#         PrimaryKeyConstraint('id', name='access_agreement_person_pkey'),
-#         UniqueConstraint('agreement_id', 'person_id', 'access_id', name='access_agreement_person_agreement_id_person_id_access_id_unique')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     person_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     access_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-
-#     access: Mapped['Accesses'] = relationship('Accesses', back_populates='access_agreement_person')
-#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='access_agreement_person')
-#     person: Mapped['Persons'] = relationship('Persons', back_populates='access_agreement_person')
-
-
-# class AgreementImplementer(Base):
-#     __tablename__ = 'agreement_implementer'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='agreement_implementer_agreement_id_foreign'),
-#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='agreement_implementer_implementer_id_foreign'),
-#         PrimaryKeyConstraint('id', name='agreement_implementer_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     implementer_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     complementary_value: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("'0'::bigint"))
-#     is_leading: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
-#     label: Mapped[Optional[str]] = mapped_column(String(15))
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-
-#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='agreement_implementer')
-#     implementer: Mapped['Implementers'] = relationship('Implementers', back_populates='agreement_implementer')
-
-
-# class AgreementsCore(Base):
-#     __tablename__ = 'agreements_core'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], ondelete='CASCADE', name='agreements_core_agreement_id_foreign'),
-#         ForeignKeyConstraint(['core_id'], ['core_category.id'], ondelete='CASCADE', name='agreements_core_core_id_foreign'),
-#         PrimaryKeyConstraint('agreement_id', 'core_id', name='agreements_core_pkey')
-#     )
-
-#     agreement_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     core_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     porcentages_core: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(8, 2))
-
-#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='agreements_core')
-#     core: Mapped['CoreCategory'] = relationship('CoreCategory', back_populates='agreements_core')
-
-
-# class AgreementsProducts(Base):
-#     __tablename__ = 'agreements_products'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['id_agreement'], ['agreements.id'], name='agreements_products_id_agreement_foreign'),
-#         ForeignKeyConstraint(['id_duplicate_product'], ['agreements_products.id'], ondelete='SET NULL', name='fk_duplicate_product'),
-#         ForeignKeyConstraint(['id_product'], ['agreements_products.id'], name='fk_agreements_products'),
-#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_agreements_products_previous_studies'),
-#         ForeignKeyConstraint(['state_id'], ['products_state.id'], name='agreements_products_state_id_foreign'),
-#         PrimaryKeyConstraint('id', name='agreements_products_pkey'),
-#         Index('idx_duplicate_product', 'id_duplicate_product')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     id_agreement: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     product: Mapped[str] = mapped_column(Text, nullable=False)
-#     id_product: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     code: Mapped[Optional[str]] = mapped_column(String(255))
-#     quantity: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
-#     value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
-#     unit_measure: Mapped[Optional[str]] = mapped_column(Text)
-#     expected_fulfillment_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     delivery_date: Mapped[Optional[datetime.time]] = mapped_column(TIME(precision=0))
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     shared_ei_one_drive: Mapped[Optional[str]] = mapped_column(Text)
-#     observations: Mapped[Optional[str]] = mapped_column(Text)
-#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     validation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     state_id: Mapped[Optional[int]] = mapped_column(Integer)
-#     approval_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     id_duplicate_product: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     session: Mapped[Optional[str]] = mapped_column(Text)
-#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-
-#     agreements: Mapped['Agreements'] = relationship('Agreements', back_populates='agreements_products')
-#     agreements_products: Mapped[Optional['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id], foreign_keys=[id_duplicate_product], back_populates='agreements_products_reverse')
-#     agreements_products_reverse: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id_duplicate_product], foreign_keys=[id_duplicate_product], back_populates='agreements_products')
-#     agreements_products_: Mapped[Optional['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id], foreign_keys=[id_product], back_populates='agreements_products__reverse')
-#     agreements_products__reverse: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', remote_side=[id_product], foreign_keys=[id_product], back_populates='agreements_products_')
-#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreements_products')
-#     state: Mapped[Optional['ProductsState']] = relationship('ProductsState', back_populates='agreements_products')
-#     disbursement_products: Mapped[list['DisbursementProducts']] = relationship('DisbursementProducts', back_populates='product')
-
-
-# class Annotations(Base):
-#     __tablename__ = 'annotations'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], ondelete='CASCADE', name='annotations_agreement_id_foreign'),
-#         ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE', name='annotations_user_id_foreign'),
-#         PrimaryKeyConstraint('id', name='annotations_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     name: Mapped[str] = mapped_column(CITEXT, nullable=False)
-#     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
-#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     annotated_at: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     description: Mapped[Optional[str]] = mapped_column(CITEXT)
-#     user_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-
-#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='annotations')
-#     user: Mapped[Optional['Users']] = relationship('Users', back_populates='annotations')
-
-
-# class AuditMeetingsCommittees(Base):
-#     __tablename__ = 'audit_meetings_committees'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['id_agreement'], ['agreements.id'], name='audit_meetings_committees_id_agreement_foreign'),
-#         ForeignKeyConstraint(['id_state'], ['state_audit_meetings_committees.id'], name='audit_meetings_committees_id_state_foreign'),
-#         ForeignKeyConstraint(['id_type'], ['type_audit_meetings_committees.id'], name='audit_meetings_committees_id_type_foreign'),
-#         PrimaryKeyConstraint('id', name='audit_meetings_committees_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     start_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     end_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     audit_firm: Mapped[Optional[str]] = mapped_column(Text)
-#     scheduled_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     visit_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     report_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     id_type: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     attendees: Mapped[Optional[str]] = mapped_column(Text)
-#     conclusions: Mapped[Optional[str]] = mapped_column(Text)
-#     id_state: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     id_agreement: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     execution_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     agenda: Mapped[Optional[str]] = mapped_column(Text)
-#     meeting_proceedings: Mapped[Optional[str]] = mapped_column(Text)
-#     location: Mapped[Optional[str]] = mapped_column(Text)
-#     committee_meet_number: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     support_link: Mapped[Optional[str]] = mapped_column(Text)
-#     recording_link: Mapped[Optional[str]] = mapped_column(Text)
-
-#     agreements: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='audit_meetings_committees')
-#     state_audit_meetings_committees: Mapped[Optional['StateAuditMeetingsCommittees']] = relationship('StateAuditMeetingsCommittees', back_populates='audit_meetings_committees')
-#     type_audit_meetings_committees: Mapped[Optional['TypeAuditMeetingsCommittees']] = relationship('TypeAuditMeetingsCommittees', back_populates='audit_meetings_committees')
-#     audit_meetings_committees_detail: Mapped[list['AuditMeetingsCommitteesDetail']] = relationship('AuditMeetingsCommitteesDetail', back_populates='audit_meetings_committees')
-
-
-# class Disbursement(Base):
-#     __tablename__ = 'disbursement'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='fk_agreements_products_agreements'),
-#         ForeignKeyConstraint(['previous_studies_id'], ['previous_studies.id'], name='fk_disbursement_previous_studies'),
-#         ForeignKeyConstraint(['state_id'], ['disbursement_state.id'], name='fk_disbursement_state'),
-#         PrimaryKeyConstraint('id', name='disbursement_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(True, 0))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=0))
-#     value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(15, 2))
-#     scheduled_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     request_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     validation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     approval_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     number_disbursement: Mapped[Optional[int]] = mapped_column(Integer)
-#     disbursement_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     state_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     documento_soporte: Mapped[Optional[str]] = mapped_column(Text)
-#     observations: Mapped[Optional[str]] = mapped_column(Text)
-#     agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     previous_studies_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-
-#     agreement: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='disbursement')
-#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='disbursement')
-#     state: Mapped[Optional['DisbursementState']] = relationship('DisbursementState', back_populates='disbursement')
-#     disbursement_products: Mapped[list['DisbursementProducts']] = relationship('DisbursementProducts', back_populates='disbursement')
-
-
-# class Lines(Base):
-#     __tablename__ = 'lines'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['activity_id'], ['activities.id'], name='lines_activity_id_foreign'),
-#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='lines_agreement_id_foreign'),
-#         ForeignKeyConstraint(['code_id'], ['codes.id'], name='lines_code_id_foreign'),
-#         ForeignKeyConstraint(['expense_category_id'], ['expense_categories.id'], name='lines_expense_category_id_foreign'),
-#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='lines_implementer_id_foreign'),
-#         ForeignKeyConstraint(['line_id'], ['lines.id'], name='lines_line_id_foreign'),
-#         ForeignKeyConstraint(['person_id'], ['persons.id'], name='lines_person_id_foreign'),
-#         ForeignKeyConstraint(['pid_id'], ['pids.id'], name='lines_pid_id_foreign'),
-#         PrimaryKeyConstraint('id', name='lines_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     agreement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     description: Mapped[str] = mapped_column(CITEXT, nullable=False)
-#     line_number: Mapped[int] = mapped_column(Integer, nullable=False)
-#     activity_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     pid_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     num_linea_paa: Mapped[str] = mapped_column(String(50), nullable=False)
-#     appropriate_value: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("'0'::bigint"))
-#     is_currency_usd: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
-#     is_managed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))
-#     expense_category_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     line_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     implementer_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     otrosi: Mapped[Optional[str]] = mapped_column(String(50))
-#     settle_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     accomplished_value: Mapped[Optional[int]] = mapped_column(BigInteger, server_default=text("'0'::bigint"))
-#     observations: Mapped[Optional[str]] = mapped_column(Text)
-#     code_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     person_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
-#     paa_version: Mapped[Optional[str]] = mapped_column(String(255))
-
-#     activity: Mapped['Activities'] = relationship('Activities', back_populates='lines')
-#     agreement: Mapped['Agreements'] = relationship('Agreements', back_populates='lines')
-#     code: Mapped[Optional['Codes']] = relationship('Codes', back_populates='lines')
-#     expense_category: Mapped['ExpenseCategories'] = relationship('ExpenseCategories', back_populates='lines')
-#     implementer: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='lines')
-#     line: Mapped[Optional['Lines']] = relationship('Lines', remote_side=[id], back_populates='line_reverse')
-#     line_reverse: Mapped[list['Lines']] = relationship('Lines', remote_side=[line_id], back_populates='line')
-#     person: Mapped[Optional['Persons']] = relationship('Persons', back_populates='lines')
-#     pid: Mapped['Pids'] = relationship('Pids', back_populates='lines')
-#     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='line')
-#     contract_line: Mapped[list['ContractLine']] = relationship('ContractLine', back_populates='line')
-
-
-# class AuditMeetingsCommitteesDetail(Base):
-#     __tablename__ = 'audit_meetings_committees_detail'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['id_audit_meeting_committees'], ['audit_meetings_committees.id'], name='audit_meetings_committees_detail_id_audit_meeting_committees_fo'),
-#         ForeignKeyConstraint(['id_state'], ['state_detail_audit_meetings_committees.id'], name='audit_meetings_committees_detail_id_state_foreign'),
-#         PrimaryKeyConstraint('id', name='audit_meetings_committees_detail_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     id_audit_meeting_committees: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     reference_number: Mapped[Optional[str]] = mapped_column(Text)
-#     description_finding: Mapped[Optional[str]] = mapped_column(Text)
-#     responsible_entity: Mapped[Optional[str]] = mapped_column(Text)
-#     responsible_professional: Mapped[Optional[str]] = mapped_column(Text)
-#     id_state: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     followup: Mapped[Optional[str]] = mapped_column(Text)
-#     due_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     last_followup_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     audit_topic: Mapped[Optional[str]] = mapped_column(Text)
-#     auditee_response: Mapped[Optional[str]] = mapped_column(Text)
-#     auditor_analysis: Mapped[Optional[str]] = mapped_column(Text)
-#     finding_code: Mapped[Optional[str]] = mapped_column(Text)
-#     effect: Mapped[Optional[str]] = mapped_column(Text)
-#     rate: Mapped[Optional[str]] = mapped_column(Text)
-#     action_plan: Mapped[Optional[str]] = mapped_column(Text)
-#     scheduled_date_action_plan_implementation: Mapped[Optional[datetime.date]] = mapped_column(Date)
-#     responsible: Mapped[Optional[str]] = mapped_column(Text)
-#     action_plan_implementation_date: Mapped[Optional[datetime.date]] = mapped_column(Date)
-
-#     audit_meetings_committees: Mapped[Optional['AuditMeetingsCommittees']] = relationship('AuditMeetingsCommittees', back_populates='audit_meetings_committees_detail')
-#     state_detail_audit_meetings_committees: Mapped[Optional['StateDetailAuditMeetingsCommittees']] = relationship('StateDetailAuditMeetingsCommittees', back_populates='audit_meetings_committees_detail')
-
-
-# class DisbursementProducts(Base):
-#     __tablename__ = 'disbursement_products'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['disbursement_id'], ['disbursement.id'], name='fk_disbursement'),
-#         ForeignKeyConstraint(['product_id'], ['agreements_products.id'], name='fk_disbursement_product'),
-#         PrimaryKeyConstraint('id', name='disbursement_products_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     disbursement_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-#     product_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-
-#     disbursement: Mapped['Disbursement'] = relationship('Disbursement', back_populates='disbursement_products')
-#     product: Mapped['AgreementsProducts'] = relationship('AgreementsProducts', back_populates='disbursement_products')
-
-
-# class TermsReference(Base):
-#     __tablename__ = 'terms_reference'
-#     __table_args__ = (
-#         ForeignKeyConstraint(['activity_id'], ['activities.id'], name='fk_tr_activity'),
-#         ForeignKeyConstraint(['agreements_id'], ['agreements.id'], name='fk_tr_agreement'),
-#         ForeignKeyConstraint(['component'], ['activities.id'], name='fk_tr_component'),
-#         ForeignKeyConstraint(['coordinator'], ['persons.id'], name='fk_tr_coordinator'),
-#         ForeignKeyConstraint(['evaluation_method'], ['purchase_types.id'], name='fk_tr_evaluation_method'),
-#         ForeignKeyConstraint(['expense_categories_id'], ['expense_categories.id'], name='fk_tr_expense_category'),
-#         ForeignKeyConstraint(['immediate_supervisor'], ['persons.id'], name='fk_tr_immediate_supervisor'),
-#         ForeignKeyConstraint(['legal_representative'], ['persons.id'], name='fk_tr_legal_representative'),
-#         ForeignKeyConstraint(['line_id'], ['lines.id'], name='fk_tr_line'),
-#         ForeignKeyConstraint(['pid_id'], ['pids.id'], name='fk_tr_pid'),
-#         ForeignKeyConstraint(['position'], ['persons.id'], name='fk_tr_position'),
-#         ForeignKeyConstraint(['procurement_procedure'], ['purchase_types.id'], name='fk_tr_procurement_procedure'),
-#         ForeignKeyConstraint(['requester_name'], ['persons.id'], name='fk_tr_requester'),
-#         ForeignKeyConstraint(['rubro_id'], ['rubros.id'], name='fk_tr_rubro'),
-#         ForeignKeyConstraint(['selection_procedure'], ['purchase_types.id'], name='fk_tr_selection_procedure'),
-#         ForeignKeyConstraint(['supervisor'], ['persons.id'], name='fk_tr_supervisor'),
-#         PrimaryKeyConstraint('id', name='terms_reference_pkey')
-#     )
-
-#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-#     pid_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     rubro_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     expense_categories_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     selection_procedure: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     activity_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     evaluation_method: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     object: Mapped[Optional[str]] = mapped_column(Text)
-#     process_number: Mapped[Optional[int]] = mapped_column(Integer)
-#     scope: Mapped[Optional[str]] = mapped_column(Text)
-#     execution_period: Mapped[Optional[str]] = mapped_column(Text)
-#     place_execution: Mapped[Optional[str]] = mapped_column(Text)
-#     supervisor: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     educational_background: Mapped[Optional[str]] = mapped_column(Text)
-#     general_professional_experience: Mapped[Optional[str]] = mapped_column(Text)
-#     specific_professional_experience: Mapped[Optional[str]] = mapped_column(Text)
-#     background_analysis: Mapped[Optional[str]] = mapped_column(Text)
-#     proposed_methodology: Mapped[Optional[str]] = mapped_column(Text)
-#     justification: Mapped[Optional[str]] = mapped_column(Text)
-#     position: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     responsibilities: Mapped[Optional[str]] = mapped_column(Text)
-#     contract_type: Mapped[Optional[str]] = mapped_column(Text)
-#     budget_amount: Mapped[Optional[int]] = mapped_column(Integer)
-#     precedent: Mapped[Optional[str]] = mapped_column(Text)
-#     work_location: Mapped[Optional[str]] = mapped_column(Text)
-#     coordinator: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     minium_profile: Mapped[Optional[str]] = mapped_column(Text)
-#     proposal_validity: Mapped[Optional[str]] = mapped_column(Text)
-#     place_date_proposal: Mapped[Optional[str]] = mapped_column(Text)
-#     requester_name: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     procurement_procedure: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     specific_contractor_obligations: Mapped[Optional[str]] = mapped_column(Text)
-#     financial_capacity: Mapped[Optional[str]] = mapped_column(Text)
-#     company_bidder_profile: Mapped[Optional[str]] = mapped_column(Text)
-#     legal_representative: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     component: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     line_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     key_personnel: Mapped[Optional[str]] = mapped_column(Text)
-#     agreements_id: Mapped[Optional[int]] = mapped_column(BigInteger)
-#     bidder_experience: Mapped[Optional[str]] = mapped_column(Text)
-#     immediate_supervisor: Mapped[Optional[int]] = mapped_column(BigInteger)
-
-#     activity: Mapped[Optional['Activities']] = relationship('Activities', foreign_keys=[activity_id], back_populates='terms_reference_activity')
-#     agreements: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='terms_reference')
-#     activities: Mapped[Optional['Activities']] = relationship('Activities', foreign_keys=[component], back_populates='terms_reference_component')
-#     persons: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[coordinator], back_populates='terms_reference_coordinator')
-#     purchase_types: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[evaluation_method], back_populates='terms_reference_evaluation_method')
-#     expense_categories: Mapped[Optional['ExpenseCategories']] = relationship('ExpenseCategories', back_populates='terms_reference')
-#     persons_: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[immediate_supervisor], back_populates='terms_reference_immediate_supervisor')
-#     persons1: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[legal_representative], back_populates='terms_reference_legal_representative')
-#     line: Mapped[Optional['Lines']] = relationship('Lines', back_populates='terms_reference')
-#     pid: Mapped[Optional['Pids']] = relationship('Pids', back_populates='terms_reference')
-#     persons2: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[position], back_populates='terms_reference_position')
-#     purchase_types_: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[procurement_procedure], back_populates='terms_reference_procurement_procedure')
-#     persons3: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[requester_name], back_populates='terms_reference_requester_name')
-#     rubro: Mapped[Optional['Rubros']] = relationship('Rubros', back_populates='terms_reference')
-#     purchase_types1: Mapped[Optional['PurchaseTypes']] = relationship('PurchaseTypes', foreign_keys=[selection_procedure], back_populates='terms_reference_selection_procedure')
-#     persons4: Mapped[Optional['Persons']] = relationship('Persons', foreign_keys=[supervisor], back_populates='terms_reference_supervisor')
-#     contracts: Mapped[list['Contracts']] = relationship('Contracts', back_populates='terms_reference')
 
 
 # class Contracts(Base):
@@ -3412,6 +3435,7 @@
 #     purchase_type: Mapped['PurchaseTypes'] = relationship('PurchaseTypes', back_populates='acquisitions')
 #     acquisition_contract: Mapped[list['AcquisitionContract']] = relationship('AcquisitionContract', back_populates='acquisition')
 #     acquisition_implementer: Mapped[list['AcquisitionImplementer']] = relationship('AcquisitionImplementer', back_populates='acquisition')
+#     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='adquisition')
 #     movements_pads_destination_line: Mapped[list['MovementsPads']] = relationship('MovementsPads', foreign_keys='[MovementsPads.destination_line]', back_populates='acquisitions')
 #     movements_pads_origin_line: Mapped[list['MovementsPads']] = relationship('MovementsPads', foreign_keys='[MovementsPads.origin_line]', back_populates='acquisitions_')
 #     notes: Mapped[list['Notes']] = relationship('Notes', back_populates='acquisition')
@@ -3517,6 +3541,40 @@
 
 #     acquisition: Mapped['Acquisitions'] = relationship('Acquisitions', back_populates='acquisition_implementer')
 #     implementer: Mapped['Implementers'] = relationship('Implementers', back_populates='acquisition_implementer')
+
+
+# class AgreementImplementer(Base):
+#     __tablename__ = 'agreement_implementer'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['activity_id'], ['activities.id'], name='agreement_implementer_activity_id_fkey'),
+#         ForeignKeyConstraint(['adquisition_id'], ['acquisitions.id'], name='agreement_implementer_adquisition_id_fkey'),
+#         ForeignKeyConstraint(['agreement_id'], ['agreements.id'], name='agreement_implementer_agreement_id_foreign'),
+#         ForeignKeyConstraint(['id_previous_studies'], ['previous_studies.id'], name='agreement_implementer_id_previous_studies_fkey'),
+#         ForeignKeyConstraint(['implementer_id'], ['implementers.id'], name='agreement_implementer_implementer_id_foreign'),
+#         ForeignKeyConstraint(['pid_id'], ['pids.id'], name='agreement_implementer_pid_id_fkey'),
+#         PrimaryKeyConstraint('id', name='agreement_implementer_pkey')
+#     )
+
+#     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+#     implementer_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+#     complementary_value: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("'0'::bigint"))
+#     agreement_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+#     is_leading: Mapped[Optional[bool]] = mapped_column(Boolean, server_default=text('false'))
+#     label: Mapped[Optional[str]] = mapped_column(String(15))
+#     created_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP(precision=6))
+#     id_previous_studies: Mapped[Optional[int]] = mapped_column(Integer)
+#     pid_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     activity_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     adquisition_id: Mapped[Optional[int]] = mapped_column(Integer)
+#     is_temporary: Mapped[Optional[bool]] = mapped_column(Boolean)
+
+#     activity: Mapped[Optional['Activities']] = relationship('Activities', back_populates='agreement_implementer')
+#     adquisition: Mapped[Optional['Acquisitions']] = relationship('Acquisitions', back_populates='agreement_implementer')
+#     agreement: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='agreement_implementer')
+#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreement_implementer')
+#     implementer: Mapped['Implementers'] = relationship('Implementers', back_populates='agreement_implementer')
+#     pid: Mapped[Optional['Pids']] = relationship('Pids', back_populates='agreement_implementer')
 
 
 # class ContractsProducts(Base):

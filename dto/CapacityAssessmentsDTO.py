@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime, date
 from decimal import Decimal
 from uuid import UUID
@@ -55,7 +55,7 @@ class CapacityAssessmentsCreate(BaseModel):
     create_date: Optional[datetime] = None
     program_id: Optional[int] = None
     code: Optional[str] = None
-    pid_id: Optional[int] = None
+    pid_id: Optional[int] = Field(default=None, gt=0)
     implementer_id: Optional[int] = None
     persons_id: Optional[int] = None
     capacity_assessments_states_id: Optional[int] = None

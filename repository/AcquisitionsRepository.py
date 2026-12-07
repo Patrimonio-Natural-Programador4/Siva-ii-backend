@@ -56,6 +56,14 @@ def get_acquisition_by_process_number(process_number: int, db: Session) -> Acqui
 
 def has_dependencies(id: int, db: Session) -> bool:
     try:
+
+        # return db.query(
+        #     or_(
+        #         exists().where(AcquisitionImplementer.acquisition_id == id),
+        #         exists().where(AcquisitionContract.acquisition_id == id),
+        #         exists().where(Note.acquisition_id == id)
+        #     )
+        # ).scalar()
         query = text("""
     SELECT
         EXISTS (SELECT 1 FROM acquisition_implementer WHERE acquisition_id = :id)
@@ -87,14 +95,21 @@ def list_acquisitions_sp(
     procesos: list[str] | None = None,
     rubros: list[str] | None = None,
     rubros_cortos: list[str] | None = None,
-    actividad_codigo: str | None = None,                         
+    actividad_codigo: str | None = None,  
+    implementer_id: int = -1,
+    filter_status: bool = False
 ) -> list[AcquisitionListSP]:
     try:
-        query = text("""
+
+        status_condition = """
+            WHERE sp.status_name = 'Pendiente por Contratar'
+        """ if filter_status else ""
+        query = text(f"""
     SELECT sp.*
     FROM list_acquisitions(
-        :page, :filter, :v_pid, :v_activity, :v_process, :v_rubros, :v_rubros_cortos, :v_activity_code
+        :page, :filter, :v_pid, :v_activity, :v_process, :v_rubros, :v_rubros_cortos, :v_activity_code, :v_implementer_id
     ) sp
+    {status_condition}
 """).bindparams(
     bindparam('page', type_=Integer),
     bindparam('filter', type_=String),
@@ -103,7 +118,8 @@ def list_acquisitions_sp(
     bindparam('v_process', type_=ARRAY(Text)),
     bindparam('v_rubros', type_=ARRAY(Text)),
     bindparam('v_rubros_cortos', type_=ARRAY(Text)),
-    bindparam('v_activity_code', type_=Text),                    
+    bindparam('v_activity_code', type_=Text),
+    bindparam('v_implementer_id', type_=Integer),
 )
 
         result = db.execute(
@@ -116,7 +132,8 @@ def list_acquisitions_sp(
                 'v_process': procesos or None,
                 'v_rubros': rubros or None,
                 'v_rubros_cortos': rubros_cortos or None,
-                'v_activity_code': actividad_codigo,            
+                'v_activity_code': actividad_codigo,
+                'v_implementer_id': implementer_id,
             }
         ).fetchall()
 
