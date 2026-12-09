@@ -22,9 +22,11 @@ from dependencies.auth_dependency import get_current_user_oid
 from dto.AportesEiDTO import AporteEiCreate
 from dto.PreviousStudiesDTO import PreviousStudiesCreate
 from dto.ResponseRequest import ResponseRequest
+from entity.agreement_implementer import AgreementImplementer
 from entity.implementers import Implementers
 from entity.previous_studies import PreviousStudies
-from repository import ImplementersRepository
+from exceptions import PruebaCreationError, PruebaNotFoundError
+from repository import AportesEiRepository, ImplementersRepository
 from services import AportesEiService, PreviousStudiesService as studies
 
 
@@ -40,18 +42,14 @@ class AportesEiTests(unittest.TestCase):
                    primary_key=c.primary_key)
             for c in Implementers.__table__.columns
         ])
+        Table("agreement_implementer", metadata, *[
+            Column(c.name, Integer() if c.primary_key else c.type, primary_key=c.primary_key)
+            for c in AgreementImplementer.__table__.columns
+        ])
         metadata.create_all(self.engine)
         self.db = Session(self.engine)
         self.addCleanup(self.engine.dispose)
         self.addCleanup(self.db.close)
-        self.db.execute(text("""
-            CREATE TABLE agreement_implementer (
-                id INTEGER PRIMARY KEY, agreement_id INTEGER, implementer_id INTEGER,
-                is_leading BOOLEAN, label TEXT, complementary_value BIGINT,
-                id_previous_studies INTEGER, pid_id INTEGER, activity_id INTEGER,
-                adquisition_id INTEGER, is_temporary BOOLEAN
-            )
-        """))
         self.db.add_all([
             Implementers(id=1, name="Entidad Ambiental", acronym="EA", identification_number=123,
                          identification_type=1),
@@ -120,6 +118,39 @@ class AportesEiTests(unittest.TestCase):
         for monto in (0, -1, 1.5, 9007199254740992):
             with self.assertRaises(ValidationError):
                 AporteEiCreate(implementer_id=1, complementary_value=monto)
+
+    def test_repositorio_confirma_y_refresca_entidad_por_defecto(self):
+        aporte = AgreementImplementer(
+            implementer_id=1, complementary_value=150,
+            id_previous_studies=7, is_temporary=True,
+        )
+        with patch.object(self.db, "commit", wraps=self.db.commit) as commit, \
+                patch.object(self.db, "refresh", wraps=self.db.refresh) as refresh:
+            registros = AportesEiRepository.reemplazar(7, [aporte], self.db)
+        commit.assert_called_once()
+        refresh.assert_called_once_with(aporte)
+        self.assertEqual(registros, [aporte])
+        self.assertIsNotNone(aporte.id)
+        self.db.rollback()
+        self.assertEqual(AportesEiService.obtener(7, self.db)[0].complementary_value, 150)
+
+    def test_error_de_escritura_revierte_el_reemplazo_y_se_propaga(self):
+        AportesEiService.guardar(7, [AporteEiCreate(implementer_id=1, complementary_value=100)], self.db)
+        self.db.commit()
+        with patch.object(self.db, "add", side_effect=RuntimeError("Fallo al guardar")), \
+                self.assertLogs(level="ERROR") as logs, \
+                self.assertRaises(PruebaCreationError):
+            AportesEiService.guardar(7, [AporteEiCreate(implementer_id=2, complementary_value=200)], self.db)
+        self.assertIn("Fallo al guardar", logs.output[0])
+        aportes = AportesEiService.obtener(7, self.db)
+        self.assertEqual([(a.implementer_id, a.complementary_value) for a in aportes], [(1, 100)])
+
+    def test_error_de_lectura_se_registra_y_se_propaga(self):
+        with patch.object(self.db, "query", side_effect=RuntimeError("Fallo al consultar")), \
+                self.assertLogs(level="ERROR") as logs, \
+                self.assertRaises(PruebaNotFoundError):
+            AportesEiRepository.listar(7, self.db)
+        self.assertIn("Fallo al consultar", logs.output[0])
 
     def test_creacion_entidad_reutilizada_guarda_campos_del_formulario(self):
         app = FastAPI()

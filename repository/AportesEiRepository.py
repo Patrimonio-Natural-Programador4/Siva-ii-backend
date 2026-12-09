@@ -1,34 +1,54 @@
-from sqlalchemy import text
-from sqlalchemy.orm import Session
+import logging
+
+from sqlalchemy.orm import Query, Session, joinedload
+
+from entity.agreement_implementer import AgreementImplementer
+from exceptions import PruebaCreationError, PruebaNotFoundError
 
 
-def listar(id_estudio: int, db: Session):
-    return db.execute(text("""
-        SELECT ai.id, ai.implementer_id, ai.complementary_value,
-               i.name, i.acronym, CAST(i.identification_number AS VARCHAR) AS identification_number
-        FROM agreement_implementer ai
-        JOIN implementers i ON i.id = ai.implementer_id
-        WHERE ai.id_previous_studies = :id_estudio
-          AND ai.agreement_id IS NULL AND ai.is_temporary = true
-          AND ai.pid_id IS NULL AND ai.activity_id IS NULL AND ai.adquisition_id IS NULL
-        ORDER BY ai.id
-    """), {'id_estudio': id_estudio}).mappings().all()
+def _aportes_del_estudio(id_estudio: int, db: Session) -> Query[AgreementImplementer]:
+    return db.query(AgreementImplementer).filter(
+        AgreementImplementer.id_previous_studies == id_estudio,
+        AgreementImplementer.agreement_id.is_(None),
+        AgreementImplementer.is_temporary.is_(True),
+        AgreementImplementer.pid_id.is_(None),
+        AgreementImplementer.activity_id.is_(None),
+        AgreementImplementer.adquisition_id.is_(None),
+    )
 
 
-def reemplazar(id_estudio: int, aportes: list[dict], db: Session) -> None:
-    db.execute(text("""
-        DELETE FROM agreement_implementer
-        WHERE id_previous_studies = :id_estudio
-          AND agreement_id IS NULL AND is_temporary = true
-          AND pid_id IS NULL AND activity_id IS NULL AND adquisition_id IS NULL
-    """), {'id_estudio': id_estudio})
-    for aporte in aportes:
-        db.execute(text("""
-            INSERT INTO agreement_implementer (
-                agreement_id, implementer_id, is_leading, label, complementary_value,
-                id_previous_studies, pid_id, activity_id, adquisition_id, is_temporary
-            ) VALUES (
-                NULL, :implementer_id, NULL, NULL, :complementary_value,
-                :id_estudio, NULL, NULL, NULL, true
-            )
-        """), {**aporte, 'id_estudio': id_estudio})
+def listar(id_estudio: int, db: Session) -> list[AgreementImplementer]:
+    try:
+        return (
+            _aportes_del_estudio(id_estudio, db)
+            .options(joinedload(AgreementImplementer.implementer, innerjoin=True))
+            .order_by(AgreementImplementer.id)
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to list Aportes EI: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def reemplazar(
+    id_estudio: int,
+    aportes: list[AgreementImplementer],
+    db: Session,
+    confirmar: bool = True,
+) -> list[AgreementImplementer]:
+    """Usar confirmar=False para participar en la transaccion del estudio previo."""
+    try:
+        _aportes_del_estudio(id_estudio, db).delete(synchronize_session="fetch")
+        for aporte in aportes:
+            db.add(aporte)
+        if confirmar:
+            db.commit()
+        else:
+            db.flush()
+        for aporte in aportes:
+            db.refresh(aporte)
+        return aportes
+    except Exception as e:
+        db.rollback()
+        logging.error(f"Failed to replace Aportes EI: {str(e)}")
+        raise PruebaCreationError(str(e))
