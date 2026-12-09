@@ -24,4 +24,21 @@ class ImplementerCreateBase(BaseModel):
     type_id:Optional[int] = None
     created_at:Optional[datetime] = None
     updated_at:Optional[datetime] = None
+    description: Optional[str] = None
+    identification_number: Optional[int] = None
+    identification_dv: Optional[int] = None
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    web_page: Optional[str] = None
+    manager: Optional[str] = None
+    is_international: Optional[bool] = False
+    sicof_name: Optional[str] = None
+
+
+class ImplementerSearchResult(BaseModel):
+    id: int
+    name: str
+    acronym: str
+    identification_number: Optional[str] = None
    

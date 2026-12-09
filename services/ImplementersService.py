@@ -1,10 +1,20 @@
 import logging
 from sqlalchemy.orm import Session
 
-from dto.ImplementersDto  import ImplementerBase, ImplementerCreateBase
+from dto.ImplementersDto import ImplementerBase, ImplementerCreateBase, ImplementerSearchResult
 from dto.ResponseRequest import ResponseRequest
 from entity.implementers import Implementers
 from repository import ImplementersRepository
+
+
+def buscar(db: Session, nit: str | None, nombre: str | None) -> list[ImplementerSearchResult]:
+    return [
+        ImplementerSearchResult(
+            id=item.id, name=item.name, acronym=item.acronym,
+            identification_number=str(item.identification_number) if item.identification_number is not None else None,
+        )
+        for item in ImplementersRepository.buscar(db, nit, nombre)
+    ]
 
 
 def listar_implementadoras(db: Session) -> list[ImplementerBase]:
@@ -36,16 +46,16 @@ def obtener_implementadora_por_id(id: int, db: Session) -> ImplementerBase | Non
 
 def crear_implementadora(payload: ImplementerCreateBase, db: Session) -> ResponseRequest:
     try:
-        existente = ImplementersRepository.obtener_implemntadora_por_acronimo(payload.name or '', db)
+        if not (payload.name or '').strip() or not (payload.acronym or '').strip() or not payload.identification_type:
+            return ResponseRequest(mensaje='El nombre, acrónimo y tipo de identificación son obligatorios', solicitud_exitosa=False)
+        existente = ImplementersRepository.obtener_implemntadora_por_acronimo(payload.acronym, db)
         if existente:
-            return ResponseRequest(mensaje='Ya existe un implementadora con ese nombre', solicitud_exitosa=False)
+            return ResponseRequest(mensaje='Ya existe una implementadora con ese acrónimo', solicitud_exitosa=False)
 
-        nuevo = Implementers(
-            name=(payload.name or '').strip(),
-            acronym=payload.acronym,
-            identification_type=payload.identification_type,
-            type_id=payload.type_id,
-        )
+        values = payload.model_dump(exclude={'id', 'created_at', 'updated_at'})
+        values['name'] = payload.name.strip()
+        values['acronym'] = payload.acronym.strip()
+        nuevo = Implementers(**values)
         creado = ImplementersRepository.crear_implementadora(nuevo, db)
         return ResponseRequest(mensaje='implementadora creado exitosamente', identity=int(creado.id), solicitud_exitosa=True)
     except Exception as e:

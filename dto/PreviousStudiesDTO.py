@@ -3,12 +3,13 @@
 
 
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime,date
 from decimal import Decimal
 from uuid import UUID
 from dto.AgreementsProductsDTO import ObjetivoDTO
 from dto.DisbursementsDTO import DesembolsoDTO
+from dto.AportesEiDTO import AporteEiBase, AporteEiCreate
 
 class PreviousStudiesBase(BaseModel):
     id: Optional[int] = None
@@ -54,6 +55,9 @@ class PreviousStudiesBase(BaseModel):
     desembolsos: list[dict] | None = None
     framework_agreement_id : Optional[int] = None  
     framework_agreement : Optional[str] = None
+    aportes_ei: list[AporteEiBase] | None = Field(
+        default=None, description="Aportes temporales EI del estudio, con los datos de la entidad."
+    )
 
 
     class Config:
@@ -97,6 +101,10 @@ class PreviousStudiesCreate(BaseModel):
      desembolsos: list[DesembolsoDTO] | None = None
      framework_agreement_id : Optional[int] = None  
      is_specifi_minute: Optional[bool]= None
+     aportes_ei: list[AporteEiCreate] | None = Field(
+         default=None,
+         description="Reemplaza los aportes EI: null u omitido conserva los existentes; [] los elimina. No modifica aportes FPN."
+     )
      
 
 class PreviousStudiesListDTO(BaseModel):
