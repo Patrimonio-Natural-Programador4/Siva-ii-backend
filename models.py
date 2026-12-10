@@ -210,6 +210,7 @@
 #     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='agreement')
 #     access_agreement_person: Mapped[list['AccessAgreementPerson']] = relationship('AccessAgreementPerson', back_populates='agreement')
 #     annotations: Mapped[list['Annotations']] = relationship('Annotations', back_populates='agreement')
+#     agreement_implementer_execution: Mapped[list['AgreementImplementerExecution']] = relationship('AgreementImplementerExecution', back_populates='agreements')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='agreement')
 #     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='agreements')
 #     acquisitions: Mapped[list['Acquisitions']] = relationship('Acquisitions', back_populates='agreement')
@@ -1045,6 +1046,7 @@
 #     agreements_products: Mapped[list['AgreementsProducts']] = relationship('AgreementsProducts', back_populates='previous_studies')
 #     disbursement: Mapped[list['Disbursement']] = relationship('Disbursement', back_populates='previous_studies')
 #     risks: Mapped[list['Risks']] = relationship('Risks', back_populates='previous_studies')
+#     agreement_implementer_execution: Mapped[list['AgreementImplementerExecution']] = relationship('AgreementImplementerExecution', back_populates='previous_studies')
 #     agreement_implementer: Mapped[list['AgreementImplementer']] = relationship('AgreementImplementer', back_populates='previous_studies')
 
 
@@ -1781,6 +1783,7 @@
 #     document_types: Mapped['DocumentTypes'] = relationship('DocumentTypes', back_populates='implementers')
 #     type: Mapped[Optional['ImplementerTypes']] = relationship('ImplementerTypes', back_populates='implementers')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='implementer')
+#     agreement_implementer_execution: Mapped[list['AgreementImplementerExecution']] = relationship('AgreementImplementerExecution', back_populates='implementers')
 #     audit_acquisitions_person_executer: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', foreign_keys='[AuditAcquisitions.person_id_executer]', back_populates='person_executer')
 #     audit_acquisitions_person_implementer: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', foreign_keys='[AuditAcquisitions.person_id_implementer]', back_populates='person_implementer')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='implementer')
@@ -1941,6 +1944,7 @@
 
 #     pad_: Mapped[Optional['Pads']] = relationship('Pads', back_populates='pids')
 #     capacity_assessments: Mapped[list['CapacityAssessments']] = relationship('CapacityAssessments', back_populates='pid')
+#     agreement_implementer_execution: Mapped[list['AgreementImplementerExecution']] = relationship('AgreementImplementerExecution', back_populates='pids')
 #     hws: Mapped[list['Hws']] = relationship('Hws', back_populates='pid')
 #     lines: Mapped[list['Lines']] = relationship('Lines', back_populates='pid')
 #     terms_reference: Mapped[list['TermsReference']] = relationship('TermsReference', back_populates='pid')
@@ -2302,6 +2306,7 @@
 #     activity: Mapped[Optional['Activities']] = relationship('Activities', remote_side=[id], back_populates='activity_reverse')
 #     activity_reverse: Mapped[list['Activities']] = relationship('Activities', remote_side=[activity_id], back_populates='activity')
 #     pillar: Mapped['Pillars'] = relationship('Pillars', back_populates='activities')
+#     agreement_implementer_execution: Mapped[list['AgreementImplementerExecution']] = relationship('AgreementImplementerExecution', back_populates='activities')
 #     audit_acquisitions: Mapped[list['AuditAcquisitions']] = relationship('AuditAcquisitions', back_populates='activity')
 #     availabilities: Mapped[list['Availabilities']] = relationship('Availabilities', back_populates='activity')
 #     commitments: Mapped[list['Commitments']] = relationship('Commitments', back_populates='activity')
@@ -2552,6 +2557,32 @@
 
 #     program: Mapped['Programs'] = relationship('Programs', back_populates='users_programs')
 #     user: Mapped['Users'] = relationship('Users', back_populates='users_programs')
+
+
+# class AgreementImplementerExecution(Base):
+#     __tablename__ = 'agreement_implementer_execution'
+#     __table_args__ = (
+#         ForeignKeyConstraint(['id_activity'], ['activities.id'], name='agreement_implementer_execution_id_activity_fkey'),
+#         ForeignKeyConstraint(['id_agreetment'], ['agreements.id'], name='agreement_implementer_execution_id_agreetment_fkey'),
+#         ForeignKeyConstraint(['id_implementer'], ['implementers.id'], name='agreement_implementer_execution_id_implementer_fkey'),
+#         ForeignKeyConstraint(['id_pid'], ['pids.id'], name='agreement_implementer_execution_id_pid_fkey'),
+#         ForeignKeyConstraint(['id_previous_studies'], ['previous_studies.id'], name='agreement_implementer_execution_id_previous_studies_fkey'),
+#         PrimaryKeyConstraint('id_execution', name='agreement_implementer_execution_pkey')
+#     )
+
+#     id_execution: Mapped[int] = mapped_column(Integer, primary_key=True)
+#     id_agreetment: Mapped[Optional[int]] = mapped_column(Integer)
+#     id_implementer: Mapped[Optional[int]] = mapped_column(Integer)
+#     id_pid: Mapped[Optional[int]] = mapped_column(Integer)
+#     id_previous_studies: Mapped[Optional[int]] = mapped_column(Integer)
+#     id_activity: Mapped[Optional[int]] = mapped_column(Integer)
+#     value: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(18, 0))
+
+#     activities: Mapped[Optional['Activities']] = relationship('Activities', back_populates='agreement_implementer_execution')
+#     agreements: Mapped[Optional['Agreements']] = relationship('Agreements', back_populates='agreement_implementer_execution')
+#     implementers: Mapped[Optional['Implementers']] = relationship('Implementers', back_populates='agreement_implementer_execution')
+#     pids: Mapped[Optional['Pids']] = relationship('Pids', back_populates='agreement_implementer_execution')
+#     previous_studies: Mapped[Optional['PreviousStudies']] = relationship('PreviousStudies', back_populates='agreement_implementer_execution')
 
 
 # class AttachmentAgreement(Base):

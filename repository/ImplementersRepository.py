@@ -2,6 +2,21 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from entity.implementers import Implementers
+from exceptions import PruebaCreationError, PruebaNotFoundError
+from sqlalchemy import String, cast, or_
+
+
+def buscar(db: Session, nit: str | None, nombre: str | None) -> list[Implementers]:
+    condiciones = []
+    if nit:
+        condiciones.append(cast(Implementers.identification_number, String) == nit)
+    if nombre:
+        patron = '%' + nombre.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+        condiciones.extend([
+            Implementers.name.ilike(patron, escape='\\'),
+            Implementers.acronym.ilike(patron, escape='\\'),
+        ])
+    return db.query(Implementers).filter(or_(*condiciones)).order_by(Implementers.name).all()
 
 
 def listar_implementadoras(db: Session) -> list[Implementers]:

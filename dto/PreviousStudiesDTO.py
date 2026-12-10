@@ -3,15 +3,20 @@
 
 
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime,date
 from decimal import Decimal
 from uuid import UUID
 from dto.AgreementsProductsDTO import ObjetivoDTO
 from dto.DisbursementsDTO import DesembolsoDTO
+from dto.AportesEiDTO import AporteEiBase, AporteEiCreate
+from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
+from dto.EjecucionAportesDTO import EjecucionAporte
 from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
 
 class PreviousStudiesBase(BaseModel):
+    aportes_fpn: list[AporteFpnBase] | None = None
+    ejecucion_aportes: list[EjecucionAporte] | None = None
     id: Optional[int] = None
     precedents: Optional[str] = None
     justification: Optional[str] = None
@@ -55,6 +60,9 @@ class PreviousStudiesBase(BaseModel):
     desembolsos: list[dict] | None = None
     framework_agreement_id : Optional[int] = None  
     framework_agreement : Optional[str] = None
+    aportes_ei: list[AporteEiBase] | None = Field(
+        default=None, description="Aportes temporales EI del estudio, con los datos de la entidad."
+    )
     aportes_fpn: list[AporteFpnBase] | None = None
 
 
@@ -62,6 +70,10 @@ class PreviousStudiesBase(BaseModel):
         from_attributes = True
 
 class PreviousStudiesCreate(BaseModel):
+     aportes_fpn: list[AporteFpnCreate] | None = None
+     ejecucion_aportes: list[EjecucionAporte] | None = Field(
+         default=None, description="Distribucion por adquisicion y entidad. La suma de cada fila debe igualar su aporte FPN."
+     )
      id: Optional[int] = None 
      precedents: Optional[str] = None
      justification: Optional[str] = None
@@ -99,6 +111,10 @@ class PreviousStudiesCreate(BaseModel):
      desembolsos: list[DesembolsoDTO] | None = None
      framework_agreement_id : Optional[int] = None  
      is_specifi_minute: Optional[bool]= None
+     aportes_ei: list[AporteEiCreate] | None = Field(
+         default=None,
+         description="Reemplaza los aportes EI: null u omitido conserva los existentes; [] los elimina. No modifica aportes FPN."
+     )
      aportes_fpn: list[AporteFpnCreate] | None = None
      
 

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi import status
 from typing import Optional
@@ -472,6 +472,78 @@ def actualizar_url_sharepoint(
 
 
 # DOCUMENTO ASOCIADO
+
+
+@router.post("/{guid}/documento_asociado/archivo", response_model=ResponseRequest)
+def subir_documento_asociado_archivo(
+    guid: str,
+    db: DbSession,
+    archivo: UploadFile = File(...),
+    documents_types_agreements_id: int = Form(...),
+    observations: str = Form(..., max_length=500),
+):
+    evaluacion = (
+        db.query(CapacityAssessmentsEntity)
+        .filter(CapacityAssessmentsEntity.guid == guid)
+        .first()
+    )
+    if not evaluacion:
+        raise HTTPException(status_code=404, detail="Evaluación de capacidad no encontrada")
+    try:
+        AttachmentAgreementService.guardar_documento_evaluacion_capacidad(
+            codigo_evaluacion_capacidad=evaluacion.code,
+            base64_data=None,
+            db=db,
+            capacity_assessments_id=evaluacion.id,
+            nombre_original=archivo.filename,
+            documents_types_agreements_id=documents_types_agreements_id,
+            observaciones=observations,
+            archivo=archivo.file,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ResponseRequest(
+        solicitud_exitosa=True,
+        mensaje="Documento guardado exitosamente",
+        identity=evaluacion.id,
+    )
+
+
+@router.put("/{guid}/documentos/{id_documento}/archivo", response_model=ResponseRequest)
+def actualizar_documento_archivo(
+    guid: str,
+    id_documento: int,
+    db: DbSession,
+    documents_types_agreements_id: int = Form(...),
+    observations: str = Form(..., max_length=500),
+    archivo: UploadFile | None = File(None),
+):
+    evaluacion = (
+        db.query(CapacityAssessmentsEntity)
+        .filter(CapacityAssessmentsEntity.guid == guid)
+        .first()
+    )
+    if not evaluacion:
+        raise HTTPException(status_code=404, detail="Evaluación de capacidad no encontrada")
+    try:
+        AttachmentAgreementService.actualizar_documento_evaluacion_capacidad(
+            codigo_evaluacion_capacidad=evaluacion.code,
+            capacity_assessments_id=evaluacion.id,
+            id_documento=id_documento,
+            db=db,
+            attachment_name=archivo.filename if archivo else None,
+            documents_types_agreements_id=documents_types_agreements_id,
+            observaciones=observations,
+            campos_enviados={"documents_types_agreements_id", "observations"},
+            archivo=archivo.file if archivo else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ResponseRequest(
+        solicitud_exitosa=True,
+        mensaje="Documento actualizado exitosamente",
+        identity=id_documento,
+    )
 
 
 @router.post("/{guid}/documento_asociado", response_model=ResponseRequest)
