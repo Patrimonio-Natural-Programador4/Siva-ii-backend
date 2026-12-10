@@ -2,7 +2,8 @@ import logging
 from datetime import datetime, date
 from sqlalchemy.orm import Session
 
-from dto.ContractsDTO import ContractsBase, ContractsCreate, ContractListSP
+from decimal import Decimal
+from dto.ContractsDTO import ContractsBase, ContractsCreate, ContractListSP, ContractListResponse, ContractTotals
 from dto.ResponseRequest import ResponseRequest
 from entity.contracts import Contracts as ContractsEntity
 from repository import ContractsRepository
@@ -186,23 +187,144 @@ def crear(contrato: ContractsCreate, db: Session, usuario_guid: str) -> Response
         )
         
         
+def obtener_listados(db: Session):
+    from dto.ListadosDTO import Listados
+    from dto.ListaGenerica import ListaGenerica
+
+    try:
+        listados: list[Listados] = []
+
+        tipos = repo.obtener_tipos_contrato(db)
+        listados.append(
+            Listados(
+                id_listado=0,
+                tipo_listado="Tipos de Contrato",
+                lista_generica=[
+                    ListaGenerica(identity=row[0], valor=row[1], valor_referencia=row[2])
+                    for row in tipos
+                ],
+            )
+        )
+
+        programas = repo.obtener_programas(db)
+        listados.append(
+            Listados(
+                id_listado=1,
+                tipo_listado="Programas",
+                lista_generica=[
+                    ListaGenerica(identity=row[0], valor=row[1])
+                    for row in programas
+                ],
+            )
+        )
+
+        pilares = repo.obtener_pilares(db)
+        listados.append(
+            Listados(
+                id_listado=2,
+                tipo_listado="Pilares",
+                lista_generica=[
+                    ListaGenerica(identity=row[0], valor=row[1], valor_referencia=row[2])
+                    for row in pilares
+                ],
+            )
+        )
+
+        categorias = repo.obtener_categorias_gasto(db)
+        listados.append(
+            Listados(
+                id_listado=3,
+                tipo_listado="Categorías de Gasto",
+                lista_generica=[
+                    ListaGenerica(identity=row[0], valor=row[1])
+                    for row in categorias
+                ],
+            )
+        )
+
+        tipos_compra = repo.obtener_tipos_compra(db)
+        listados.append(
+            Listados(
+                id_listado=4,
+                tipo_listado="Tipos de Contratación",
+                lista_generica=[
+                    ListaGenerica(identity=row[0], valor=row[1], valor_referencia=row[2])
+                    for row in tipos_compra
+                ],
+            )
+        )
+
+        anios = repo.obtener_anios_contratos(db)
+        listados.append(
+            Listados(
+                id_listado=5,
+                tipo_listado="Años",
+                lista_generica=[
+                    ListaGenerica(identity=a, valor=str(a))
+                    for a in anios
+                ],
+            )
+        )
+
+        return listados
+    except Exception as e:
+        logging.error(f"Failed to fetch listados for contracts: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
 def listar_contracts_sp(
     db: Session,
-    page: int,
-    filtro: str,
-    anio: int = -1,
-    tipo: int = -1,
-    contrato_padre: int = -1,
+    p_contract_id: int | None = None,
+    p_years: list[int] | None = None,
+    p_contract_type_ids: list[int] | None = None,
+    p_pillar_ids: list[int] | None = None,
+    p_program_ids: list[int] | None = None,
+    p_expense_category_ids: list[int] | None = None,
+    p_purchase_type_ids: list[int] | None = None,
+    p_search: str | None = None,
+    p_page: int = 1,
+    p_page_size: int = 20,
 ) -> list[ContractListSP]:
     try:
         return repo.listar_contracts_sp(
-            db, page, filtro, anio, tipo, contrato_padre
+            db=db,
+            p_contract_id=p_contract_id,
+            p_years=p_years,
+            p_contract_type_ids=p_contract_type_ids,
+            p_pillar_ids=p_pillar_ids,
+            p_program_ids=p_program_ids,
+            p_expense_category_ids=p_expense_category_ids,
+            p_purchase_type_ids=p_purchase_type_ids,
+            p_search=p_search,
+            p_page=p_page,
+            p_page_size=p_page_size,
         )
     except Exception as e:
         logging.error(f"Failed to list contracts: {str(e)}")
         raise PruebaNotFoundError(str(e))    
     
     
+def listar_contracts_con_totales(
+    db: Session,
+    p_page: int = 1,
+    p_page_size: int = 20,
+    **filtros,
+) -> ContractListResponse:
+    try:
+        items = repo.listar_contracts_sp(db=db, p_page=p_page, p_page_size=p_page_size, **filtros)
+        todos = repo.listar_contracts_sp(db=db, p_page=1, p_page_size=2147483647)
+
+        totales = ContractTotals(
+            valor_contrato=sum((Decimal(c.value or 0) for c in todos), Decimal(0)),
+            valor_ejecutado=sum((Decimal(c.accumulated_value or 0) for c in todos), Decimal(0)),
+            valor_por_ejecutar=sum((Decimal(c.remaining_value or 0) for c in todos), Decimal(0)),
+        )
+        return ContractListResponse(items=items, totales_generales=totales)
+    except Exception as e:
+        logging.error(f"Failed to list contracts with totals: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
 def actualizar(id: int, payload: ContractsCreate, db: Session, usuario_guid: str) -> ResponseRequest:
     try:
         usuario = UsuariosRepository.obtener_por_guid_msft(usuario_guid.strip(), db)

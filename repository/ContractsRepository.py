@@ -1,9 +1,29 @@
 import logging
+from typing import Optional, List
 from sqlalchemy.orm import Session
 from entity.contracts import Contracts
+from entity.contract_types import ContractTypes
+from entity.programs import Programs
+from entity.pillars import Pillars
+from entity.expense_categories import ExpenseCategories
+from entity.purchase_types import PurchaseTypes
 from exceptions import PruebaCreationError, PruebaNotFoundError
-from sqlalchemy import text
+from sqlalchemy import BigInteger, Integer, String, cast, column, func
+from sqlalchemy.dialects.postgresql import ARRAY
 from dto.ContractsDTO import ContractListSP
+
+DEFAULT_CONTRACT_CODE_PREFIX = "VA"
+_LIST_CONTRACTS_COLUMNS = tuple(
+    field for field in ContractListSP.model_fields if field != "total_registros"
+)
+
+
+def _apply_code_prefix_filter(query, code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX):
+    if code_prefix and code_prefix.strip():
+        prefix = code_prefix.strip()
+        pattern = prefix if "%" in prefix else f"{prefix}%"
+        return query.filter(Contracts.code.like(pattern))
+    return query
 
 
 def listar(db: Session) -> list[Contracts]:
@@ -64,92 +84,155 @@ def eliminar(contrato: Contracts, db: Session) -> bool:
         raise PruebaCreationError(str(e))
 
 
-
 def listar_contracts_sp(
     db: Session,
-    page: int = 1,
-    filtro: str = "",
-    anio: int = -1,
-    tipo: int = -1,
-    contrato_padre: int = -1,
-) -> list[ContractListSP]:
+    p_contract_id: Optional[int] = None,
+    p_years: Optional[List[int]] = None,
+    p_contract_type_ids: Optional[List[int]] = None,
+    p_pillar_ids: Optional[List[int]] = None,
+    p_program_ids: Optional[List[int]] = None,
+    p_expense_category_ids: Optional[List[int]] = None,
+    p_purchase_type_ids: Optional[List[int]] = None,
+    p_search: Optional[str] = None,
+    p_page: int = 1,
+    p_page_size: int = 20,
+) -> List[ContractListSP]:
     try:
-        query = text("""
-    SELECT sp.*
-    FROM list_contracts(
-        :page, :filtro, :v_year, :v_type, :v_parent_id
-    ) sp
-""")
+        sp = func.public.list_contracts(
+            cast(p_contract_id, BigInteger),
+            cast(p_years, ARRAY(Integer)),
+            cast(p_contract_type_ids, ARRAY(Integer)),
+            cast(p_pillar_ids, ARRAY(Integer)),
+            cast(p_program_ids, ARRAY(Integer)),
+            cast(p_expense_category_ids, ARRAY(Integer)),
+            cast(p_purchase_type_ids, ARRAY(Integer)),
+            cast(p_search, String),
+            cast(p_page, Integer),
+            cast(p_page_size, Integer),
+        ).table_valued(*[column(name) for name in _LIST_CONTRACTS_COLUMNS])
 
-        result = db.execute(
-            query,
-            {
-                'page': page,
-                'filtro': filtro,
-                'v_year': anio,
-                'v_type': tipo,
-                'v_parent_id': contrato_padre,
-            }
-        ).fetchall()
+        result = db.query(sp).all()
 
         return [
             ContractListSP(
-                id=row[0],                                  # id
-                code=row[1],                                # code
-                description=row[2],                         # description
-                line_paa=row[3],                            # line_paa
-                line_pad=row[4],                            # line_pad
-                year=row[5],                                # year
-                start_contract_date=row[6],                 # start_contract_date
-                end_contract_date=row[7],                   # end_contract_date
-                bank_code=row[8],                           # bank_code
-                address_line_1=row[9],                      # address_line_1
-                address_line_2=row[10],                     # address_line_2
-                mobile_phone=row[11],                       # mobile_phone
-                program_name=row[12],                       # program_name
-                is_currency_usd=row[13],                    # is_currency_usd
-                contract_type_name=row[14],                 # contract_type_name
-                pillar_name=row[15],                        # pillar_name
-                expense_category_name=row[16],              # expense_category_name
-                purchase_type_name=row[17],                 # purchase_type_name
-                observations=row[18],                       # observations
-                created_at=row[19],                         # created_at
-                updated_at=row[20],                         # updated_at
-                policy_approval=row[21],                    # policy_approval
-                policy_date=row[22],                        # policy_date
-                final_date=row[23],                         # final_date
-                early_settlement_date=row[24],              # early_settlement_date
-                causes_early_termination=row[25],           # causes_early_termination
-                released_resource=row[26],                  # released_resource
-                value=row[27],                              # value
-                total_adition=row[28],                      # total_adition
-                last_dibursement=row[29],                   # last_dibursement
-                dibursement_value=row[30],                  # dibursement_value
-                accumulated_value=row[31],                  # accumulated_value
-                settle_value=row[32],                       # settle_value
-                remaining_value=row[33],                    # remaining_value
-                total_restante=row[34],                     # total_restante
-                can_delete=row[35],                         # can_delete
-                grand_released_resource=row[36],            # grand_released_resource
-                grand_value=row[37],                        # grand_value
-                grand_total_adition=row[38],                # grand_total_adition
-                grand_dibursement_value=row[39],            # grand_dibursement_value
-                grand_accumulated_value=row[40],            # grand_accumulated_value
-                grand_settle_value=row[41],                 # grand_settle_value
-                grand_remaining_value=row[42],              # grand_remaining_value
-                grand_total_restante=row[43],               # grand_total_restante
-                total_records=row[44],                      # total_records
-                page_released_resource=row[45],             # page_released_resource
-                page_value=row[46],                         # page_value
-                page_total_adition=row[47],                 # page_total_adition
-                page_dibursement_value=row[48],             # page_dibursement_value
-                page_accumulated_value=row[49],             # page_accumulated_value
-                page_settle_value=row[50],                  # page_settle_value
-                page_remaining_value=row[51],               # page_remaining_value
-                page_total_restante=row[52],                # page_total_restante
+                **row._mapping,
+                total_registros=row.total_records,
             )
             for row in result
         ]
     except Exception as e:
         logging.error(f"Failed to fetch contracts: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_tipos_contrato(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+):
+    try:
+        query = db.query(ContractTypes.id, ContractTypes.name, ContractTypes.color).join(
+            Contracts, Contracts.contract_type_id == ContractTypes.id
+        )
+        return (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(ContractTypes.name.asc())
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to fetch contract types: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_programas(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+):
+    try:
+        query = db.query(Programs.id, Programs.name).join(
+            Contracts, Contracts.program_id == Programs.id
+        )
+        return (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(Programs.name.asc())
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to fetch contract programs: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_pilares(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+):
+    try:
+        query = db.query(Pillars.id, Pillars.name, Pillars.color).join(
+            Contracts, Contracts.pillar_id == Pillars.id
+        )
+        return (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(Pillars.id.asc())
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to fetch contract pillars: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_categorias_gasto(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+):
+    try:
+        query = db.query(ExpenseCategories.id, ExpenseCategories.name).join(
+            Contracts, Contracts.expense_category_id == ExpenseCategories.id
+        )
+        return (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(ExpenseCategories.name.asc())
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to fetch contract expense categories: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_tipos_compra(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+):
+    try:
+        query = db.query(PurchaseTypes.id, PurchaseTypes.name, PurchaseTypes.color).join(
+            Contracts, Contracts.purchase_type_id == PurchaseTypes.id
+        )
+        return (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(PurchaseTypes.name.asc())
+            .all()
+        )
+    except Exception as e:
+        logging.error(f"Failed to fetch contract purchase types: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_anios_contratos(
+    db: Session,
+    code_prefix: Optional[str] = DEFAULT_CONTRACT_CODE_PREFIX,
+) -> List[int]:
+    try:
+        query = db.query(Contracts.year).filter(Contracts.year.isnot(None))
+        result = (
+            _apply_code_prefix_filter(query, code_prefix)
+            .distinct()
+            .order_by(Contracts.year.desc())
+            .all()
+        )
+        return [row[0] for row in result if row[0] is not None]
+    except Exception as e:
+        logging.error(f"Failed to fetch contract years: {str(e)}")
         raise PruebaNotFoundError(str(e))

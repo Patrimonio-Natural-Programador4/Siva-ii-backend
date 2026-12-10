@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi import status
 
@@ -16,6 +16,19 @@ router = APIRouter(
 @router.get('')
 def listar_implementadoras(db: DbSession, user_oid: str = Depends(get_current_user_oid)):
     return ImplementersService.listar_implementadoras(db)
+
+
+@router.get('/buscar')
+def buscar_implementadoras(
+    db: DbSession,
+    user_oid: str = Depends(get_current_user_oid),
+    nit: str | None = Query(None, pattern=r'^[0-9]+$', max_length=19),
+    nombre: str | None = Query(None, max_length=100),
+):
+    nombre = nombre.strip() if nombre else None
+    if not nit and not nombre:
+        raise HTTPException(status_code=422, detail='Ingrese un NIT o el nombre/acrónimo de la entidad')
+    return ImplementersService.buscar(db, nit, nombre)
 
 
 @router.get('/{id_impl}')

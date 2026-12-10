@@ -2,6 +2,11 @@ import os
 import re
 import base64
 import logging
+import binascii
+import shutil
+from io import BytesIO
+from typing import BinaryIO
+from zipfile import BadZipFile, ZipFile
 from datetime import datetime
 from pathlib import Path
 from sqlalchemy.orm import Session
@@ -16,14 +21,8 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).parent.parent
 ASSESSMENTS_DIR = BASE_DIR / "soportes" / "acuerdos" / "evaluacion_capacidades"
 
-# Tamaño máximo permitido para el archivo Excel (10 MB)
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
-
-# Extensión permitida
-ALLOWED_EXTENSIONS = [".pdf"]
-
-# Magic bytes para archivos PDF
-PDF_MAGIC_BYTES = b'%PDF'
+MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024 * 1024
+ALLOWED_EXTENSIONS = {".pdf", ".xlsx", ".jpg", ".png", ".bmp"}
 
 
 def _decodificar_base64(base64_data: str) -> bytes:
@@ -32,10 +31,49 @@ def _decodificar_base64(base64_data: str) -> bytes:
     return base64.b64decode(base64_data)
 
 
-def _validar_contenido(file_bytes: bytes) -> bool:
-    if len(file_bytes) < 4:
-        return False
-    return file_bytes[:4] == PDF_MAGIC_BYTES
+def _preparar_archivo(
+    base64_data: str | None,
+    nombre_original: str | None,
+    archivo: BinaryIO | None = None,
+) -> BinaryIO:
+    extension = Path(nombre_original or "documento.pdf").suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS:
+        raise ValueError(f"Extensión de archivo {extension} no permitida")
+
+    if archivo is None:
+        if not base64_data:
+            raise ValueError("Debe seleccionar un archivo")
+        try:
+            archivo = BytesIO(_decodificar_base64(base64_data))
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("Error al decodificar el archivo Base64") from exc
+
+    archivo.seek(0, os.SEEK_END)
+    size = archivo.tell()
+    archivo.seek(0)
+    if size > MAX_FILE_SIZE_BYTES:
+        raise ValueError("El archivo excede el tamaño máximo permitido de 2 GB")
+
+    cabecera = archivo.read(8)
+    firmas = {
+        ".pdf": b"%PDF",
+        ".jpg": b"\xff\xd8\xff",
+        ".png": b"\x89PNG\r\n\x1a\n",
+        ".bmp": b"BM",
+    }
+    if extension == ".xlsx":
+        try:
+            with ZipFile(archivo) as workbook:
+                nombres = set(workbook.namelist())
+                valido = {"[Content_Types].xml", "xl/workbook.xml"} <= nombres
+        except BadZipFile:
+            valido = False
+    else:
+        valido = cabecera.startswith(firmas[extension])
+    archivo.seek(0)
+    if not valido:
+        raise ValueError(f"El contenido del archivo no corresponde a la extensión {extension}")
+    return archivo
 
 
 def _sanitizar_codigo_evaluacion(codigo_evaluacion_capacidad: str) -> str:
@@ -47,28 +85,15 @@ def _sanitizar_codigo_evaluacion(codigo_evaluacion_capacidad: str) -> str:
 
 def guardar_documento_evaluacion_capacidad(
     codigo_evaluacion_capacidad: str,
-    base64_data: str,
+    base64_data: str | None,
     db: Session,
     capacity_assessments_id: int,
     nombre_original: str | None = None,
     documents_types_agreements_id: int | None = None,
-    observaciones: str | None = None
+    observaciones: str | None = None,
+    archivo: BinaryIO | None = None,
 ) -> str:
-    # Decodificar el contenido Base64
-    try:
-        file_bytes = _decodificar_base64(base64_data)
-    except Exception as e:
-        raise ValueError(f"Error al decodificar el archivo Base64: {e}")
-
-    # Validar tamaño del archivo
-    if len(file_bytes) > MAX_FILE_SIZE_BYTES:
-        raise ValueError(
-            f"El archivo excede el tamaño máximo permitido de {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB"
-        )
-
-    # Validar contenido (magic bytes)
-    if not _validar_contenido(file_bytes):
-        raise ValueError("El archivo no es un archivo PDF válido")
+    archivo = _preparar_archivo(base64_data, nombre_original, archivo)
 
     # Sanitizar código del viaje para nombre de carpeta
     codigo_sanitizado = _sanitizar_codigo_evaluacion(codigo_evaluacion_capacidad)
@@ -115,7 +140,8 @@ def guardar_documento_evaluacion_capacidad(
     ruta_archivo = carpeta_evaluacion_capacidad / nombre_archivo
 
     # Escribir archivo en disco
-    ruta_archivo.write_bytes(file_bytes)
+    with ruta_archivo.open("wb") as destino:
+        shutil.copyfileobj(archivo, destino, length=1024 * 1024)
     logger.info(f"Archivo guardado: {ruta_archivo}")
 
     # Registrar en BD a través del repositorio (sin sobreescribir los anteriores)
@@ -160,6 +186,7 @@ def actualizar_documento_evaluacion_capacidad(
     documents_types_agreements_id: int | None = None,
     observaciones: str | None = None,
     campos_enviados: set[str] | None = None,
+    archivo: BinaryIO | None = None,
 ) -> Attachment_Agreement:
     campos_enviados = campos_enviados or set()
 
@@ -191,22 +218,8 @@ def actualizar_documento_evaluacion_capacidad(
         documento.observations = observaciones
 
 
-    if base64_data:
-        # Decodificar el contenido Base64
-        try:
-            file_bytes = _decodificar_base64(base64_data)
-        except Exception as e:
-            raise ValueError(f"Error al decodificar el archivo Base64: {e}")
-
-        # Validar tamaño del archivo
-        if len(file_bytes) > MAX_FILE_SIZE_BYTES:
-            raise ValueError(
-                f"El archivo excede el tamaño máximo permitido de {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB"
-            )
-
-        # Validar contenido (magic bytes)
-        if not _validar_contenido(file_bytes):
-            raise ValueError("El archivo no es un archivo PDF válido")
+    if base64_data or archivo is not None:
+        archivo = _preparar_archivo(base64_data, attachment_name, archivo)
 
         # Usar la misma carpeta donde se guardó el documento original
         if documento.path_document:
@@ -251,7 +264,8 @@ def actualizar_documento_evaluacion_capacidad(
         ruta_archivo = carpeta_evaluacion_capacidad / nombre_archivo
 
   
-        ruta_archivo.write_bytes(file_bytes)
+        with ruta_archivo.open("wb") as destino:
+            shutil.copyfileobj(archivo, destino, length=1024 * 1024)
         logger.info(f"Archivo reemplazado: {ruta_archivo}")
 
         
