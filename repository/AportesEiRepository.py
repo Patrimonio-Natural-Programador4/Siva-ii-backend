@@ -36,7 +36,6 @@ def reemplazar(
     db: Session,
     confirmar: bool = True,
 ) -> list[AgreementImplementer]:
-    """Usar confirmar=False para participar en la transaccion del estudio previo."""
     try:
         _aportes_del_estudio(id_estudio, db).delete(synchronize_session="fetch")
         for aporte in aportes:

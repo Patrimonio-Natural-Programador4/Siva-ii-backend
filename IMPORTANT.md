@@ -36,6 +36,31 @@
 
    ```
 
+## Archivos de evaluacion de capacidades
+
+Los documentos asociados permiten `.pdf`, `.xlsx`, `.jpg`, `.png` y `.bmp`,
+con un maximo de 2 GB por archivo (2 147 483 648 bytes). Se validan extension,
+tamano y firma del contenido; XLSX debe contener la estructura de un libro Excel.
+La regla aplica tanto a crear como a reemplazar documentos.
+
+El frontend envia `multipart/form-data` a
+`POST /evaluaciones-de-capacidades/{guid}/documento_asociado/archivo` y
+`PUT /evaluaciones-de-capacidades/{guid}/documentos/{id_documento}/archivo`.
+Los campos son `archivo`, `documents_types_agreements_id` y `observations`.
+En PUT, omitir `archivo` conserva el documento existente. Las rutas JSON/Base64
+anteriores se mantienen compatibles, pero no se recomiendan para archivos grandes.
+
+FastAPI recibe el archivo en almacenamiento temporal y el servicio lo copia en
+bloques de 1 MB, sin cargarlo completo en memoria. Debe haber espacio suficiente
+en el directorio temporal del sistema y en `soportes` (hasta 4 GB libres para
+un archivo de 2 GB entre la copia temporal y la definitiva).
+
+El Nginx del frontend permite solicitudes de hasta `2050m`, dejando margen
+para los campos multipart. Si hay otro proxy, ingress o gateway delante de la
+API, tambien debe permitir ese tamano de solicitud y tiempos de carga adecuados
+a la conexion; esta configuracion externa no esta incluida en el repositorio.
+El limite del archivo sigue siendo 2 GB y se comprueba en el backend.
+
 ## Contacto e integrantes EI de estudios previos
 
 Los formularios de estudios previos aceptan "Contacto EI" (`contact_ei`) e

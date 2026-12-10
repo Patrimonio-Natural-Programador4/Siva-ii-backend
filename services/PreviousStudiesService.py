@@ -46,6 +46,7 @@ from num2words import num2words
 from dto.CapacityAssessmentsDTO import CapacityAssessmentsCreate
 from services import CapacityAssessments
 from services import AportesEiService
+from services import EjecucionAportesService, FuentesService
 
 CATEGORIA_APROBACION_previous_studies = "APP_EP"  # APP_EP
 ID_ESTADO_REVISION = 2  # Revisión
@@ -172,6 +173,8 @@ def obtener_est_previo_por_id(id: int, db: Session) -> PreviousStudiesBase | Non
         programs=e.programs.description if e.programs else None,
         codde=e.code,
         aportes_ei=AportesEiService.obtener(e.id, db),
+        aportes_fpn=FuentesService.obtener_aportes(e.id, db),
+        ejecucion_aportes=EjecucionAportesService.obtener(e.id, db),
     )
 
 
@@ -250,8 +253,10 @@ def crearEstudioPrevio(
         db.add(nuevo_estudio_previo)
         db.flush()
 
-        if previous_studies.aportes_ei is not None:
-            AportesEiService.guardar(nuevo_estudio_previo.id, previous_studies.aportes_ei, db)
+        EjecucionAportesService.guardar_seccion(
+            nuevo_estudio_previo.id, previous_studies.aportes_fpn,
+            previous_studies.aportes_ei, previous_studies.ejecucion_aportes, db,
+        )
 
         agreement = AgreementsCreateBase(
             precedents=previous_studies.precedents,
@@ -493,6 +498,8 @@ def obtener_por_guid(guid: str, db: Session) -> PreviousStudiesBase | None:
         codde=e.code,
         agreetment_id=agreetment.id if agreetment else None,
         aportes_ei=AportesEiService.obtener(e.id, db),
+        aportes_fpn=FuentesService.obtener_aportes(e.id, db),
+        ejecucion_aportes=EjecucionAportesService.obtener(e.id, db),
         objetivos=(
             AgreementsProductsService.obtener_objetivos(agreetment.id, db)
             if agreetment
@@ -732,8 +739,9 @@ def actualizar(
                     acuerdo.id, payload.desembolsos, productos_nuevos, db
                 )
 
-        if payload.aportes_ei is not None:
-            AportesEiService.guardar(registro.id, payload.aportes_ei, db)
+        EjecucionAportesService.guardar_seccion(
+            registro.id, payload.aportes_fpn, payload.aportes_ei, payload.ejecucion_aportes, db,
+        )
 
         db.commit()
         db.refresh(registro)

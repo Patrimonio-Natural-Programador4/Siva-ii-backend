@@ -23,6 +23,12 @@ from dto.AportesEiDTO import AporteEiCreate
 from dto.PreviousStudiesDTO import PreviousStudiesCreate
 from dto.ResponseRequest import ResponseRequest
 from entity.agreement_implementer import AgreementImplementer
+from entity.agreement_implementer_execution import AgreementImplementerExecution
+from entity.acquisitions import Acquisitions
+from entity.activities import Activities
+from entity.Pidss import Pids
+from entity.pillars import Pillars
+from entity.padstatus import PadStatus
 from entity.implementers import Implementers
 from entity.previous_studies import PreviousStudies
 from exceptions import PruebaCreationError, PruebaNotFoundError
@@ -46,6 +52,12 @@ class AportesEiTests(unittest.TestCase):
             Column(c.name, Integer() if c.primary_key else c.type, primary_key=c.primary_key)
             for c in AgreementImplementer.__table__.columns
         ])
+        for model in (AgreementImplementerExecution, Acquisitions, Activities, Pids, Pillars, PadStatus):
+            Table(model.__tablename__, metadata, *[
+                Column(c.name, Integer() if c.primary_key else
+                       String() if isinstance(c.type, CITEXT) else c.type, primary_key=c.primary_key)
+                for c in model.__table__.columns
+            ])
         metadata.create_all(self.engine)
         self.db = Session(self.engine)
         self.addCleanup(self.engine.dispose)

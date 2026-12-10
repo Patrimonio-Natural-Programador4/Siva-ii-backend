@@ -10,8 +10,12 @@ from uuid import UUID
 from dto.AgreementsProductsDTO import ObjetivoDTO
 from dto.DisbursementsDTO import DesembolsoDTO
 from dto.AportesEiDTO import AporteEiBase, AporteEiCreate
+from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
+from dto.EjecucionAportesDTO import EjecucionAporte
 
 class PreviousStudiesBase(BaseModel):
+    aportes_fpn: list[AporteFpnBase] | None = None
+    ejecucion_aportes: list[EjecucionAporte] | None = None
     id: Optional[int] = None
     precedents: Optional[str] = None
     justification: Optional[str] = None
@@ -64,6 +68,10 @@ class PreviousStudiesBase(BaseModel):
         from_attributes = True
 
 class PreviousStudiesCreate(BaseModel):
+     aportes_fpn: list[AporteFpnCreate] | None = None
+     ejecucion_aportes: list[EjecucionAporte] | None = Field(
+         default=None, description="Distribucion por adquisicion y entidad. La suma de cada fila debe igualar su aporte FPN."
+     )
      id: Optional[int] = None 
      precedents: Optional[str] = None
      justification: Optional[str] = None
