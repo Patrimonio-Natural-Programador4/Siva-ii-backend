@@ -29,7 +29,7 @@ def guardar(id_estudio: int, aportes: list[AporteEiCreate], db: Session) -> None
         if aporte.implementer_id in ids:
             raise ValueError('La entidad ya tiene un aporte EI agregado')
         ids.add(aporte.implementer_id)
-        if not ImplementersRepository.obtener_implemntadora_por_id(aporte.implementer_id, db):
+        if not ImplementersRepository.obtener_implementadora_por_id(aporte.implementer_id, db):
             raise ValueError('La entidad seleccionada para el aporte EI no existe')
     registros = [
         AgreementImplementer(

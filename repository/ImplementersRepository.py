@@ -1,6 +1,5 @@
-from sqlalchemy import func
-from sqlalchemy.orm import Session, joinedload
-
+import logging
+from sqlalchemy.orm import Session
 from entity.implementers import Implementers
 from exceptions import PruebaCreationError, PruebaNotFoundError
 from sqlalchemy import String, cast, or_
@@ -20,23 +19,47 @@ def buscar(db: Session, nit: str | None, nombre: str | None) -> list[Implementer
 
 
 def listar_implementadoras(db: Session) -> list[Implementers]:
-    return db.query(Implementers).options(joinedload(Implementers.implementer_type)).order_by(Implementers.name.asc()).all()
-
-
-def obtener_implemntadora_por_id(id: int, db: Session) -> Implementers | None:
-    return db.query(Implementers).options(joinedload(Implementers.implementer_type)).filter(Implementers.id == id).first()
-
-
-def obtener_implemntadora_por_acronimo(acronym: str, db: Session) -> Implementers | None:
-    return db.query(Implementers).filter(func.lower(Implementers.acronym) == acronym.strip().lower()).first()
-
-
-def guardar_implementadora(implementadora: Implementers, db: Session) -> Implementers:
     try:
-        db.add(implementadora)
+        return db.query(Implementers).order_by(Implementers.name.asc()).all()
+    except Exception as e:
+        logging.error(f"Failed to list Implementers: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_implementadora_por_id(id: int, db: Session) -> Implementers | None:
+    try:
+        return db.query(Implementers).filter(Implementers.id == id).first()
+    except Exception as e:
+        logging.error(f"Failed to get Implementers by id: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def obtener_implementadora_por_acronimo(acronymm: str, db: Session) -> Implementers | None:
+    try:
+        return db.query(Implementers).filter(Implementers.acronym.ilike(acronymm.strip())).first()
+    except Exception as e:
+        logging.error(f"Failed to get Implementers by name: {str(e)}")
+        raise PruebaNotFoundError(str(e))
+
+
+def crear_implementadora(imp: Implementers, db: Session) -> Implementers:
+    try:
+        db.add(imp)
         db.commit()
-        db.refresh(implementadora)
-        return implementadora
-    except Exception:
+        db.refresh(imp)
+        return imp
+    except Exception as e:
         db.rollback()
-        raise
+        logging.error(f"Failed to create Implementers: {str(e)}")
+        raise PruebaCreationError(str(e))
+
+
+def actualizar_implementadora(imp: Implementers, db: Session) -> Implementers:
+    try:
+        db.commit()
+        db.refresh(imp)
+        return imp
+    except Exception as e:
+        db.rollback()
+        logging.error(f"Failed to update Implementers: {str(e)}")
+        raise PruebaCreationError(str(e))
