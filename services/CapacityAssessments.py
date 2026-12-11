@@ -180,20 +180,23 @@ def crear(
             nueva_capacidad.pillar.person_id, db
         )
 
-        id_solicitud_aprobacion = (
-            SolicitudesAprobacionService.crear_solicitud_aprobacion(
-                id_categoria_aprobacion,
-                nueva_capacidad.id,
-                usuario.id,
-                nueva_capacidad.guid,
-                db,
-                None,
-                id_programa=capacity_assessment.program_id,
-                regla="PIVA" if capacity_assessment.pillar_id == 4 else None
-            )
-        )
 
-        nueva_capacidad.approval_request_id = id_solicitud_aprobacion
+        if capacity_assessment.enviar_aprobacion:
+            id_solicitud_aprobacion = (
+                SolicitudesAprobacionService.crear_solicitud_aprobacion(
+                    id_categoria_aprobacion,
+                    nueva_capacidad.id,
+                    usuario.id,
+                    nueva_capacidad.guid,
+                    db,
+                    None,
+                    id_programa=capacity_assessment.program_id,
+                    regla="PIVA" if capacity_assessment.pillar_id == 4 else None
+                )
+            )
+
+            nueva_capacidad.approval_request_id = id_solicitud_aprobacion
+        
         db.commit()
         db.refresh(nueva_capacidad)
 
@@ -584,8 +587,7 @@ def actualizar(
             )
 
             registro.approval_request_id = id_solicitud_aprobacion
-            db.commit()
-            db.refresh(registro)
+            
 
             programa = (
                 db.query(Programs).filter(Programs.id == registro.program_id).first()
@@ -687,7 +689,8 @@ def actualizar(
                     "",
                     db,
                 )
-
+        db.commit()
+        db.refresh(registro)
         return ResponseRequest(
             solicitud_exitosa=True,
             mensaje="Evaluación de capacidades actualizada exitosamente",
