@@ -10,6 +10,7 @@ from zipfile import BadZipFile, ZipFile
 from datetime import datetime
 from pathlib import Path
 from sqlalchemy.orm import Session
+from dto.ResponseRequest import ResponseRequest
 from repository import AttachmentAgreementRepository
 
 from entity.attachment_agreement import Attachment_Agreement
@@ -72,14 +73,20 @@ def _preparar_archivo(
         valido = cabecera.startswith(firmas[extension])
     archivo.seek(0)
     if not valido:
-        raise ValueError(f"El contenido del archivo no corresponde a la extensión {extension}")
+        raise ValueError(
+            f"El contenido del archivo no corresponde a la extensión {extension}"
+        )
     return archivo
 
 
 def _sanitizar_codigo_evaluacion(codigo_evaluacion_capacidad: str) -> str:
-    sanitized = "".join(c for c in codigo_evaluacion_capacidad if c.isalnum() or c == "-")
+    sanitized = "".join(
+        c for c in codigo_evaluacion_capacidad if c.isalnum() or c == "-"
+    )
     if not sanitized:
-        raise ValueError("Código de evaluacion de capacidad inválido después de sanitización")
+        raise ValueError(
+            "Código de evaluacion de capacidad inválido después de sanitización"
+        )
     return sanitized
 
 
@@ -104,7 +111,9 @@ def guardar_documento_evaluacion_capacidad(
     # Validar que la ruta resuelta no escape del directorio base (prevención path traversal)
     carpeta_resuelta = carpeta_evaluacion_capacidad.resolve()
     evaluacion_capacidad_resuelta = ASSESSMENTS_DIR.resolve()
-    if not str(carpeta_resuelta).startswith(str(evaluacion_capacidad_resuelta) + os.sep):
+    if not str(carpeta_resuelta).startswith(
+        str(evaluacion_capacidad_resuelta) + os.sep
+    ):
         raise ValueError("Ruta de destino inválida")
 
     # Crear carpeta si no existe
@@ -112,7 +121,7 @@ def guardar_documento_evaluacion_capacidad(
 
     # Generar nombre del archivo con nueva convención
     fecha_hora = datetime.now().strftime("%Y%m%d%H%M")
-    
+
     if not nombre_original:
         nombre_base = "DOCUMENTO_EVALUACION"
         extension = ".pdf"
@@ -121,21 +130,23 @@ def guardar_documento_evaluacion_capacidad(
         nombre_base = nombre_original_base.upper()
         nombre_base = "".join(c if c.isalnum() else "_" for c in nombre_base)
         # Quitar la redundancia de fecha previa si la hay
-        nombre_base = re.sub(r'_+[\d_]+$', '', nombre_base)
+        nombre_base = re.sub(r"_+[\d_]+$", "", nombre_base)
 
     if extension.lower() not in ALLOWED_EXTENSIONS:
         raise ValueError(f"Extensión de archivo {extension} no permitida")
 
-    tipo_documento=(
+    tipo_documento = (
         db.query(DocumentsTypesAgreements)
         .filter(DocumentsTypesAgreements.id == documents_types_agreements_id)
         .first()
     )
     if tipo_documento is None or not tipo_documento.code:
-        raise ValueError(f"Tipo de documento no válido: {documents_types_agreements_id}")
-    
-    prefijo =tipo_documento.code.strip().upper()
-       
+        raise ValueError(
+            f"Tipo de documento no válido: {documents_types_agreements_id}"
+        )
+
+    prefijo = tipo_documento.code.strip().upper()
+
     nombre_archivo = f"{prefijo}_{fecha_hora}{extension.lower()}"
     ruta_archivo = carpeta_evaluacion_capacidad / nombre_archivo
 
@@ -151,30 +162,45 @@ def guardar_documento_evaluacion_capacidad(
         path_document=str(ruta_archivo),
         db=db,
         documents_types_agreements_id=documents_types_agreements_id,
-        observations=observaciones
+        observations=observaciones,
     )
-    logger.info(f"Registro de archivo creado en BD para evaluación de capacidad {codigo_evaluacion_capacidad}: {nombre_archivo}")
+    logger.info(
+        f"Registro de archivo creado en BD para evaluación de capacidad {codigo_evaluacion_capacidad}: {nombre_archivo}"
+    )
 
     return nombre_archivo
 
 
-def obtener_nombre_archivo_evaluacion_capacidad(capacity_assessments_id: int, db: Session) -> str | None:
-    registro = AttachmentAgreementRepository.get_attachment_agreement_by_capacity_assessments_id(capacity_assessments_id, db)
+def obtener_nombre_archivo_evaluacion_capacidad(
+    capacity_assessments_id: int, db: Session
+) -> str | None:
+    registro = AttachmentAgreementRepository.get_attachment_agreement_by_capacity_assessments_id(
+        capacity_assessments_id, db
+    )
     if registro:
         return registro.attachment_name
     return None
 
 
-def obtener_path_document_evaluacion_capacidad(capacity_assessments_id: int, db: Session) -> str | None:
-    registro = AttachmentAgreementRepository.get_attachment_agreement_by_capacity_assessments_id(capacity_assessments_id, db)
+def obtener_path_document_evaluacion_capacidad(
+    capacity_assessments_id: int, db: Session
+) -> str | None:
+    registro = AttachmentAgreementRepository.get_attachment_agreement_by_capacity_assessments_id(
+        capacity_assessments_id, db
+    )
     if registro:
         return registro.path_document
     return None
 
 
-def listar_nombres_archivos_evaluacion_capacidad(capacity_assessments_id: int, db: Session) -> list[Attachment_Agreement]:
-    registros = AttachmentAgreementRepository.list_attachment_agreement_by_capacity_assessments_id(capacity_assessments_id, db)
+def listar_nombres_archivos_evaluacion_capacidad(
+    capacity_assessments_id: int, db: Session
+) -> list[Attachment_Agreement]:
+    registros = AttachmentAgreementRepository.list_attachment_agreement_by_capacity_assessments_id(
+        capacity_assessments_id, db
+    )
     return [r.attachment_name for r in registros if r.attachment_name]
+
 
 def actualizar_documento_evaluacion_capacidad(
     codigo_evaluacion_capacidad: str,
@@ -203,20 +229,24 @@ def actualizar_documento_evaluacion_capacidad(
         raise ValueError(f"Documento {id_documento} no encontrado para esta evaluación")
 
     # Actualizar tipo de documento
-    if "documents_types_agreements_id" in campos_enviados and documents_types_agreements_id is not None:
+    if (
+        "documents_types_agreements_id" in campos_enviados
+        and documents_types_agreements_id is not None
+    ):
         tipo_documento = (
             db.query(DocumentsTypesAgreements)
             .filter(DocumentsTypesAgreements.id == documents_types_agreements_id)
             .first()
         )
         if tipo_documento is None or not tipo_documento.code:
-            raise ValueError(f"Tipo de documento no válido: {documents_types_agreements_id}")
+            raise ValueError(
+                f"Tipo de documento no válido: {documents_types_agreements_id}"
+            )
         documento.documents_types_agreements_id = documents_types_agreements_id
 
     # Actualizar observaciones
     if "observations" in campos_enviados:
         documento.observations = observaciones
-
 
     if base64_data or archivo is not None:
         archivo = _preparar_archivo(base64_data, attachment_name, archivo)
@@ -226,19 +256,22 @@ def actualizar_documento_evaluacion_capacidad(
             carpeta_evaluacion_capacidad = Path(documento.path_document).parent
         else:
             # Si el documento no tiene ruta guardada, se arma igual que al guardar
-            codigo_sanitizado = _sanitizar_codigo_evaluacion(codigo_evaluacion_capacidad)
+            codigo_sanitizado = _sanitizar_codigo_evaluacion(
+                codigo_evaluacion_capacidad
+            )
             carpeta_evaluacion_capacidad = ASSESSMENTS_DIR / codigo_sanitizado
 
         # Validar que la ruta resuelta no escape del directorio base (prevención path traversal)
         carpeta_resuelta = carpeta_evaluacion_capacidad.resolve()
         evaluacion_capacidad_resuelta = ASSESSMENTS_DIR.resolve()
-        if not str(carpeta_resuelta).startswith(str(evaluacion_capacidad_resuelta) + os.sep):
+        if not str(carpeta_resuelta).startswith(
+            str(evaluacion_capacidad_resuelta) + os.sep
+        ):
             raise ValueError("Ruta de destino inválida")
 
         # Crear carpeta si no existe
         carpeta_evaluacion_capacidad.mkdir(parents=True, exist_ok=True)
 
-        
         fecha_hora = datetime.now().strftime("%Y%m%d%H%M")
 
         if not attachment_name:
@@ -249,10 +282,11 @@ def actualizar_documento_evaluacion_capacidad(
         if extension.lower() not in ALLOWED_EXTENSIONS:
             raise ValueError(f"Extensión de archivo {extension} no permitida")
 
-        
         tipo_documento = (
             db.query(DocumentsTypesAgreements)
-            .filter(DocumentsTypesAgreements.id == documento.documents_types_agreements_id)
+            .filter(
+                DocumentsTypesAgreements.id == documento.documents_types_agreements_id
+            )
             .first()
         )
         if tipo_documento is None or not tipo_documento.code:
@@ -263,17 +297,48 @@ def actualizar_documento_evaluacion_capacidad(
         nombre_archivo = f"{prefijo}_{fecha_hora}{extension.lower()}"
         ruta_archivo = carpeta_evaluacion_capacidad / nombre_archivo
 
-  
         with ruta_archivo.open("wb") as destino:
             shutil.copyfileobj(archivo, destino, length=1024 * 1024)
         logger.info(f"Archivo reemplazado: {ruta_archivo}")
 
-        
         documento.attachment_name = nombre_archivo
         documento.path_document = str(ruta_archivo)
 
     db.commit()
     db.refresh(documento)
-    logger.info(f"Documento {id_documento} actualizado para evaluación {codigo_evaluacion_capacidad}")
+    logger.info(
+        f"Documento {id_documento} actualizado para evaluación {codigo_evaluacion_capacidad}"
+    )
 
     return documento
+
+
+def eliminar_documento_asociado(
+    id_documento: int, capacity_assessments_id: int, db: Session
+) -> ResponseRequest:
+    try:
+        print("id_documento", id_documento)
+        print("capacity_assessments_id", capacity_assessments_id)
+
+        documento = AttachmentAgreementRepository.get_attachment_agreement_by_id_and_capacity_assessments_id(
+            id_documento, capacity_assessments_id, db
+        )
+        if not documento:
+            raise Exception("documento no encontrado")
+
+        print("documento", documento.attachment_name, documento.id)
+        return documento
+
+    except:
+        print("Hola")
+
+
+def obtener__archivo_por_id(
+    id_documento: int, db: Session
+) -> Attachment_Agreement | None:
+    registro = AttachmentAgreementRepository.get_attachment_agreement_by_id(
+        id_documento, db
+    )
+    if registro:
+        return registro
+    return None

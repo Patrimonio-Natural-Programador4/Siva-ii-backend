@@ -3,7 +3,16 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi import status
 from typing import Optional
@@ -482,7 +491,9 @@ def subir_documento_asociado_archivo(
         .first()
     )
     if not evaluacion:
-        raise HTTPException(status_code=404, detail="Evaluación de capacidad no encontrada")
+        raise HTTPException(
+            status_code=404, detail="Evaluación de capacidad no encontrada"
+        )
     try:
         AttachmentAgreementService.guardar_documento_evaluacion_capacidad(
             codigo_evaluacion_capacidad=evaluacion.code,
@@ -518,7 +529,9 @@ def actualizar_documento_archivo(
         .first()
     )
     if not evaluacion:
-        raise HTTPException(status_code=404, detail="Evaluación de capacidad no encontrada")
+        raise HTTPException(
+            status_code=404, detail="Evaluación de capacidad no encontrada"
+        )
     try:
         AttachmentAgreementService.actualizar_documento_evaluacion_capacidad(
             codigo_evaluacion_capacidad=evaluacion.code,
@@ -715,3 +728,49 @@ def actualizar_documento(
 
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ELIMINARRRRR
+
+
+@router.delete(
+    "/documentos_asociados/{id_documento}",
+    response_model=ResponseRequest,
+)
+def eliminar_documento_asociado(id_documento: int, db: DbSession):
+    try:
+        attachment = AttachmentAgreementService.obtener__archivo_por_id(
+            id_documento, db
+        )
+        print("id_documento", id_documento)
+        if not attachment:
+            raise HTTPException(status_code=404, detail="archivo  no encontrado")
+
+        AttachmentAgreementRepository.delete_attachment_agreement_by_id(attachment, db)
+
+        return ResponseRequest(
+            solicitud_exitosa=True,
+            mensaje="Documento eliminado exitosamente",
+            identity=id_documento,
+        )
+    except HTTPException:
+        raise
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        import traceback
+
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/documentos_asociados/{id_documento}")
+def obtener_documento_por_id(
+    id_documento: int, db: DbSession, user_oid: str = Depends(get_current_user_oid)
+):
+    document = AttachmentAgreementService.obtener__archivo_por_id(id_documento, db)
+    print("id_documento", id_documento)
+    if not document:
+
+        raise HTTPException(status_code=404, detail="archivo  no encontrado")
+    return document
