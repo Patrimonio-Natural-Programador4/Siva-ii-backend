@@ -583,6 +583,7 @@ def actualizar(
                     registro.code,
                     db,
                     id_programa=registro.program_id,
+                    regla="PIVA" if payload.pillar_id == 4 else None
                 )
             )
 
