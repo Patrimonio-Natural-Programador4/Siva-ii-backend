@@ -123,6 +123,19 @@ def listar_capacity_assessments_filtro_test(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@router.get("/revisores-inicio")
+def revisores_inicio(
+    db: DbSession,
+    program_id: int = Query(..., gt=0),
+    pillar_id: int = Query(..., gt=0),
+    user_oid: str = Depends(get_current_user_oid),
+):
+    try:
+        return CapacityAssessments.obtener_revisores_inicio(program_id, pillar_id, user_oid, db)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.get("/{id}")
 def obtener_por_id(
     id: int, db: DbSession, user_oid: str = Depends(get_current_user_oid)

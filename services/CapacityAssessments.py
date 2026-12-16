@@ -17,6 +17,8 @@ from entity.programs import Programs
 from repository import CapacityAssessments
 from repository import UsuariosRepository
 from services import SolicitudesAprobacionService
+from services import FlujosAprobacionService
+from entity.approval_flow_steps import ApprovalFlowStep
 from repository import CapacityAssessments as repo
 from exceptions import PruebaCreationError, PruebaNotFoundError
 from dto.AccionesSolicitudAprobacionCapacidadDTO import (
@@ -35,6 +37,63 @@ ID_ESTADO_ENVIADO = 2  # Revisión
 ID_ESTADO_AJUSTES = 3  # Solicitud de ajustes
 ID_ESTADO_APROBADO = 5  # Aprobado
 ID_ESTADO_PENDIENTE_ESTUDIOS_PREVIOS = 7
+
+
+def obtener_revisores_inicio(program_id: int, pillar_id: int, usuario_guid: str, db: Session) -> dict:
+    usuario = UsuariosRepository.obtener_por_guid_msft(usuario_guid.strip(), db)
+    if not usuario:
+        raise ValueError("Usuario autenticado no encontrado")
+    categoria = SolicitudesAprobacionService.obtener_categoria_aprobacion(
+        CATEGORIA_APROBACION_CAPACITY_ASSESSMENT, db
+    )
+    if not categoria:
+        raise ValueError("No se encontró la categoría de aprobación de evaluación de capacidades")
+    flujo, _, _, paso_inicial, _, _, _ = (
+        FlujosAprobacionService.obtener_flujo_aprobacion_x_categoria_x_usuario_inicio_flujo(
+            categoria, usuario.id, db, program_id, "PIVA" if pillar_id == 4 else None
+        )
+    )
+    if not flujo or not paso_inicial:
+        raise ValueError("No se encontró un flujo de aprobación para el programa y pilar seleccionados")
+    paso = db.query(ApprovalFlowStep).filter(ApprovalFlowStep.step_id == paso_inicial).first()
+    if not paso:
+        raise ValueError("No se encontró el paso inicial del flujo de aprobación")
+    if not paso.assign_reviewer:
+        return {"asigna_revisor": False, "usuarios": []}
+
+    rol, paso_siguiente, _, _, _, _ = FlujosAprobacionService.obtener_siguiente_paso_ruta(
+        categoria, 1, flujo, db
+    )
+    if not rol or not paso_siguiente:
+        raise ValueError("No se encontró el siguiente rol de aprobación")
+    usuarios = ApprovalRequestHistoryRepository.listar_usuarios_activos_rol(rol, db)
+    return {
+        "asigna_revisor": True,
+        "paso_id": paso_siguiente,
+        "usuarios": [
+            {
+                "user_id": u.id,
+                "name": " ".join(
+                    part for part in [u.first_name, u.other_name, u.last_name, u.other_last_name] if part
+                ),
+                "email": u.email,
+            }
+            for u in usuarios
+        ],
+    }
+
+
+def validar_revisor_inicio(payload: CapacityAssessmentsCreate, usuario_guid: str, db: Session) -> int | None:
+    if not payload.enviar_aprobacion or payload.reviewer_user_id is None:
+        return None
+    if not payload.program_id or not payload.pillar_id:
+        raise ValueError("Seleccione un programa y un pilar para asignar el revisor")
+    flujo = obtener_revisores_inicio(payload.program_id, payload.pillar_id, usuario_guid, db)
+    if not flujo["asigna_revisor"] or not any(
+        u["user_id"] == payload.reviewer_user_id for u in flujo["usuarios"]
+    ):
+        raise ValueError("El revisor seleccionado no pertenece al siguiente rol de aprobación")
+    return flujo["paso_id"]
 
 
 def listar(db: Session) -> list[CapacityAssessmentsBase]:
@@ -128,6 +187,7 @@ def crear(
         print("usuario", usuario)
         if not usuario:
             raise Exception("Usuario no encontrado")
+        paso_revisor = validar_revisor_inicio(capacity_assessment, usuario_guid, db)
         existe_capacidad = CapacityAssessments.obtener_por_nombre(
             capacity_assessment.name or "", db
         )
@@ -191,11 +251,14 @@ def crear(
                     db,
                     None,
                     id_programa=capacity_assessment.program_id,
-                    regla="PIVA" if capacity_assessment.pillar_id == 4 else None
+                    regla="PIVA" if capacity_assessment.pillar_id == 4 else None,
+                    id_revisor=capacity_assessment.reviewer_user_id if paso_revisor else None,
+                    id_paso_revisor=paso_revisor,
                 )
             )
 
             nueva_capacidad.approval_request_id = id_solicitud_aprobacion
+            nueva_capacidad.capacity_assessments_states_id = 2
         
         db.commit()
         db.refresh(nueva_capacidad)
@@ -504,16 +567,16 @@ def procesar_accion_solicitud_aprobacion(
                 {"emailAddress": {"address": correo}} for correo in destinatarios
             ]
 
-            # if to_recipients:
-            #     background_tasks.add_task(
-            #         NotificacionesService.solicitud_viaje,
-            #         f"Evaluación de capacidades {evaluacion_db.code} - {estado_nombre}",
-            #         to_recipients,
-            #         html_out,
-            #         "",
-            #         "",
-            #         db
-            #     )
+            if to_recipients:
+                background_tasks.add_task(
+                    NotificacionesService.solicitud_viaje,
+                    f"Evaluación de capacidades {evaluacion_db.code} - {estado_nombre}",
+                    to_recipients,
+                    html_out,
+                    "",
+                    "",
+                    db
+                )
 
         return respuesta
     except Exception as e:
@@ -544,6 +607,7 @@ def actualizar(
                 mensaje="Evaluación de capacidades no encontrada",
             )
 
+        paso_revisor = validar_revisor_inicio(payload, usuario_guid, db)
         registro.name = payload.name
         registro.code = payload.code
         registro.observation = payload.observation
@@ -558,6 +622,7 @@ def actualizar(
         registro.persons_id = payload.persons_id
         registro.capacity_assessments_states_id = payload.capacity_assessments_states_id
         registro.modality_id = payload.modality_id
+        registro.pillar_id = payload.pillar_id
         registro.is_deleted = payload.is_deleted
 
         db.commit()
@@ -583,7 +648,9 @@ def actualizar(
                     registro.code,
                     db,
                     id_programa=registro.program_id,
-                    regla="PIVA" if payload.pillar_id == 4 else None
+                    regla="PIVA" if payload.pillar_id == 4 else None,
+                    id_revisor=payload.reviewer_user_id if paso_revisor else None,
+                    id_paso_revisor=paso_revisor,
                 )
             )
 

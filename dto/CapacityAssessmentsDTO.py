@@ -63,6 +63,7 @@ class CapacityAssessmentsCreate(BaseModel):
     approval_request_id: Optional[int] = None
     enviar_aprobacion: Optional[bool] = False
     pillar_id: Optional[int] = None
+    reviewer_user_id: Optional[int] = Field(default=None, gt=0)
     is_deleted: Optional[bool] = None
 
     class Config:

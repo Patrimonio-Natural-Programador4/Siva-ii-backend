@@ -178,8 +178,8 @@ def obtener_historial_por_registro_asociado_categoria(id_registro_asociado: int,
             .order_by(
                 asc(
                     func.coalesce(
-                        VWApprovalRequestHistory.approved_at,
-                        VWApprovalRequestHistory.created_at
+                        VWApprovalRequestHistory.created_at,
+                        VWApprovalRequestHistory.approved_at
                     )
                 )
             )

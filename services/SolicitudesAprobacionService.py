@@ -117,6 +117,8 @@ def crear_solicitud_aprobacion(
     id_supervisor: int = None,
     id_programa: int = None,
     regla: str = None,
+    id_revisor: int = None,
+    id_paso_revisor: int = None,
 ) -> int:
     try:
 
@@ -139,6 +141,24 @@ def crear_solicitud_aprobacion(
                 f"No se encontró un flujo de aprobación para la categoría {id_categoria_aprobacion} y usuario {id_usuario_solicita}"
             )
             print("No se encontró un flujo de aprobación válido.")
+
+        if id_revisor is not None:
+            paso_inicial = db.query(ApprovalFlowStep).filter(
+                ApprovalFlowStep.step_id == id_ruta
+            ).first()
+            siguiente_rol, siguiente_paso, _, _, _, _ = (
+                FlujosAprobacionService.obtener_siguiente_paso_ruta(
+                    id_categoria_aprobacion, 1, id_flujo_aprobacion, db
+                )
+            )
+            if (
+                not paso_inicial or not paso_inicial.assign_reviewer
+                or siguiente_paso != id_paso_revisor
+                or not ApprovalRequestHistoryRepository.usuario_asignable_rol(
+                    siguiente_rol, id_revisor, db
+                )
+            ):
+                raise ValueError("El revisor seleccionado ya no está disponible para este flujo")
 
         nueva_solicitud = ApprovalRequests(
             approval_workflow_id=id_flujo_aprobacion,
@@ -186,11 +206,12 @@ def crear_solicitud_aprobacion(
                     id_ruta,
                     db,
                     (
-                        id_supervisor
-                        if es_supervisor or id_supervisor is not None
+                        id_revisor if id_ruta == id_paso_revisor and id_revisor is not None
+                        else id_supervisor if es_supervisor or id_supervisor is not None
                         else None
                     ),
                     label_pendiente,
+                    propagar_error=id_revisor is not None and id_ruta == id_paso_revisor,
                 )
         else:
             id_rol_aprobacion, id_ruta, es_supervisor, _, _, label_pendiente = (
@@ -203,8 +224,10 @@ def crear_solicitud_aprobacion(
                 id_rol_aprobacion,
                 id_ruta,
                 db,
-                id_supervisor if es_supervisor else None,
+                id_revisor if id_ruta == id_paso_revisor and id_revisor is not None
+                else id_supervisor if es_supervisor else None,
                 label_pendiente,
+                propagar_error=id_revisor is not None and id_ruta == id_paso_revisor,
             )
 
         return nueva_solicitud.approval_request_id
@@ -282,6 +305,7 @@ def asignar_siguiente_paso(
     label_pendiente: str = None,
     origin_user_id: int = None,
     origin_approval_rol_id: int = None,
+    propagar_error: bool = False,
 ) -> None:
     try:
         print(f"Asignando siguiente paso para la solicitud {id_solicitud}")
@@ -304,6 +328,8 @@ def asignar_siguiente_paso(
     except Exception as e:
         logging.error(f"Error al asignar siguiente paso: {e}")
         db.rollback()
+        if propagar_error:
+            raise
 
 
 def obtener_usuarios_disponibles_ajuste(
