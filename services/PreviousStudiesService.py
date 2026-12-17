@@ -253,6 +253,7 @@ def crearEstudioPrevio(
         nuevo_estudio_previo.framework_agreement_id = (
             previous_studies.framework_agreement_id
         )
+        nuevo_estudio_previo.previous_studies_states_id = 1
 
         db.add(nuevo_estudio_previo)
         db.flush()
@@ -326,117 +327,119 @@ def crearEstudioPrevio(
         db.commit()
         db.refresh(nuevo_estudio_previo)
 
-        id_categoria_aprobacion = (
-            SolicitudesAprobacionService.obtener_categoria_aprobacion(
-                CATEGORIA_APROBACION_previous_studies, db
-            )
-        )
-        if not id_categoria_aprobacion:
-            raise Exception(
-                f"No se encontró la categoría de aprobación con el código {CATEGORIA_APROBACION_previous_studies}"
-            )
+        if previous_studies.enviar_aprobacion:
 
-        usuario_lider_pilar = UsuariosRepository.obtener_por_person_id(
-            nuevo_estudio_previo.capacity_assessment.pillar.person_id, db
-        )
-
-        id_solicitud_aprobacion = (
-            SolicitudesAprobacionService.crear_solicitud_aprobacion(
-                id_categoria_aprobacion,
-                nuevo_estudio_previo.id,
-                usuario.id,
-                nuevo_estudio_previo.code,  # code
-                db,
-                usuario_lider_pilar.id if usuario_lider_pilar else None,
-                id_programa=nuevo_estudio_previo.program_id,
-            )
-        )
-
-        nuevo_estudio_previo.approval_request_id = id_solicitud_aprobacion
-        db.commit()
-        db.refresh(nuevo_estudio_previo)
-
-        # INICIO NOTIFICACION
-
-        template_data = {
-            "capacity_assessment": (
-                nuevo_estudio_previo.capacity_assessment.name
-                if nuevo_estudio_previo.capacity_assessment
-                else nuevo_estudio_previo.code
-            ),
-            "estado": "Enviado a aprobación",
-            "persons": (
-                " ".join(
-                    p
-                    for p in [
-                        nuevo_estudio_previo.persons.first_name,
-                        nuevo_estudio_previo.persons.other_name,
-                        nuevo_estudio_previo.persons.last_name,
-                        nuevo_estudio_previo.persons.other_last_name,
-                    ]
-                    if p
+            id_categoria_aprobacion = (
+                SolicitudesAprobacionService.obtener_categoria_aprobacion(
+                    CATEGORIA_APROBACION_previous_studies, db
                 )
-                if nuevo_estudio_previo.persons
-                else None
-            ),
-            "implementers": (
-                nuevo_estudio_previo.implementers.acronym
-                if nuevo_estudio_previo.implementers
-                else None
-            ),
-            "programs": (
-                nuevo_estudio_previo.programs.description
-                if nuevo_estudio_previo.programs
-                else None
-            ),
-            "precedents": nuevo_estudio_previo.precedents,
-            "justification": nuevo_estudio_previo.justification,
-            "scope": nuevo_estudio_previo.scope,
-            "overall_objective": nuevo_estudio_previo.overall_objective,
-            "obligations": nuevo_estudio_previo.obligations,
-            "term": nuevo_estudio_previo.term,
-            "estimated_term": nuevo_estudio_previo.estimated_term,
-            "supervisor": nuevo_estudio_previo.supervisor,
-            "contributions_fpn": nuevo_estudio_previo.contributions_fpn,
-            "contributions_ei": nuevo_estudio_previo.contributions_ei,
-            "total_value_executes_fpn": nuevo_estudio_previo.total_value_executes_fpn,
-            "total_value_executes_ei": nuevo_estudio_previo.total_value_executes_ei,
-            "total_value": nuevo_estudio_previo.total_value,
-            "comentarios": "",
-        }
-
-        env = Environment(loader=FileSystemLoader(""))
-        template = env.get_template("templates/notificacion_est_previos.html")
-        html_out = template.render(**template_data)
-
-        # Obtener destinatarios de correo
-        destinatarios = []
-        if nuevo_estudio_previo.persons_id:
-            persona = (
-                db.query(Persons)
-                .filter(Persons.id == nuevo_estudio_previo.persons_id)
-                .first()
             )
-            if persona and persona.email:
-                destinatarios.append(persona.email)
+            if not id_categoria_aprobacion:
+                raise Exception(
+                    f"No se encontró la categoría de aprobación con el código {CATEGORIA_APROBACION_previous_studies}"
+                )
 
-        if usuario.email and usuario.email not in destinatarios:
-            destinatarios.append(usuario.email)
-
-        to_recipients = [
-            {"emailAddress": {"address": correo}} for correo in destinatarios
-        ]
-
-        if to_recipients:
-            background_tasks.add_task(
-                NotificacionesService.solicitud_viaje,
-                f"Solicitud de estudio previo {nuevo_estudio_previo.code} enviada por aprobación",
-                to_recipients,
-                html_out,
-                "",
-                "",
-                db,
+            usuario_lider_pilar = UsuariosRepository.obtener_por_person_id(
+                nuevo_estudio_previo.capacity_assessment.pillar.person_id, db
             )
+
+            id_solicitud_aprobacion = (
+                SolicitudesAprobacionService.crear_solicitud_aprobacion(
+                    id_categoria_aprobacion,
+                    nuevo_estudio_previo.id,
+                    usuario.id,
+                    nuevo_estudio_previo.code,  # code
+                    db,
+                    usuario_lider_pilar.id if usuario_lider_pilar else None,
+                    id_programa=nuevo_estudio_previo.program_id,
+                )
+            )
+            nuevo_estudio_previo.previous_studies_states_id = 2
+            nuevo_estudio_previo.approval_request_id = id_solicitud_aprobacion
+            db.commit()
+            db.refresh(nuevo_estudio_previo)
+
+            # INICIO NOTIFICACION
+
+            template_data = {
+                "capacity_assessment": (
+                    nuevo_estudio_previo.capacity_assessment.name
+                    if nuevo_estudio_previo.capacity_assessment
+                    else nuevo_estudio_previo.code
+                ),
+                "estado": "Enviado a aprobación",
+                "persons": (
+                    " ".join(
+                        p
+                        for p in [
+                            nuevo_estudio_previo.persons.first_name,
+                            nuevo_estudio_previo.persons.other_name,
+                            nuevo_estudio_previo.persons.last_name,
+                            nuevo_estudio_previo.persons.other_last_name,
+                        ]
+                        if p
+                    )
+                    if nuevo_estudio_previo.persons
+                    else None
+                ),
+                "implementers": (
+                    nuevo_estudio_previo.implementers.acronym
+                    if nuevo_estudio_previo.implementers
+                    else None
+                ),
+                "programs": (
+                    nuevo_estudio_previo.programs.description
+                    if nuevo_estudio_previo.programs
+                    else None
+                ),
+                "precedents": nuevo_estudio_previo.precedents,
+                "justification": nuevo_estudio_previo.justification,
+                "scope": nuevo_estudio_previo.scope,
+                "overall_objective": nuevo_estudio_previo.overall_objective,
+                "obligations": nuevo_estudio_previo.obligations,
+                "term": nuevo_estudio_previo.term,
+                "estimated_term": nuevo_estudio_previo.estimated_term,
+                "supervisor": nuevo_estudio_previo.supervisor,
+                "contributions_fpn": nuevo_estudio_previo.contributions_fpn,
+                "contributions_ei": nuevo_estudio_previo.contributions_ei,
+                "total_value_executes_fpn": nuevo_estudio_previo.total_value_executes_fpn,
+                "total_value_executes_ei": nuevo_estudio_previo.total_value_executes_ei,
+                "total_value": nuevo_estudio_previo.total_value,
+                "comentarios": "",
+            }
+
+            env = Environment(loader=FileSystemLoader(""))
+            template = env.get_template("templates/notificacion_est_previos.html")
+            html_out = template.render(**template_data)
+
+            # Obtener destinatarios de correo
+            destinatarios = []
+            if nuevo_estudio_previo.persons_id:
+                persona = (
+                    db.query(Persons)
+                    .filter(Persons.id == nuevo_estudio_previo.persons_id)
+                    .first()
+                )
+                if persona and persona.email:
+                    destinatarios.append(persona.email)
+
+            if usuario.email and usuario.email not in destinatarios:
+                destinatarios.append(usuario.email)
+
+            to_recipients = [
+                {"emailAddress": {"address": correo}} for correo in destinatarios
+            ]
+
+            if to_recipients:
+                background_tasks.add_task(
+                    NotificacionesService.solicitud_viaje,
+                    f"Solicitud de estudio previo {nuevo_estudio_previo.code} enviada por aprobación",
+                    to_recipients,
+                    html_out,
+                    "",
+                    "",
+                    db,
+                )
         # FIN NOTIFICACION
         respuesta.identity = nuevo_estudio_previo.id
         respuesta.mensaje = "Estudio previo creado exitosamente"
