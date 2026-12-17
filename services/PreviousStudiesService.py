@@ -894,6 +894,7 @@ def obtener_formato_ep(guid: str, db: Session):
         desembolsos = []
         pilar = evaluacion_capacidades.pillar if evaluacion_capacidades else None
         lider = pilar.person if pilar else None
+        pid = evaluacion_capacidades.pid if evaluacion_capacidades else None
         if agreetment:
             productos = (
                 AgreementsProductsRepository.obtener_por_id_agreement(agreetment.id, db)
@@ -972,14 +973,10 @@ def obtener_formato_ep(guid: str, db: Session):
             ),
             "<<PILLAR>>": (
                 evaluacion_capacidades.pillar_id
-                if evaluacion_capacidades.pillar_id
+                if evaluacion_capacidades and evaluacion_capacidades.pillar_id
                 else ""
             ),
-            "<<PILLAR_DESCRIPTION>>": (
-                evaluacion_capacidades.pillar.description
-                if evaluacion_capacidades.pillar.description
-                else ""
-            ),
+            "<<PILLAR_DESCRIPTION>>": (pilar.description or "") if pilar else "",
             "<<PILLAR_LEADER>>": (
                 " ".join(
                     p
@@ -994,7 +991,7 @@ def obtener_formato_ep(guid: str, db: Session):
                 if lider
                 else ""
             ),
-            "<<PILLAR_LEADER_EMAIL>>": (lider.email if lider.email else ""),
+            "<<PILLAR_LEADER_EMAIL>>": (lider.email or "") if lider else "",
             "<<EI_CONTACTO_REP_LEGAL>>": (
                 estudios_previos.contact_ei if estudios_previos.contact_ei else ""
             ),
@@ -1003,11 +1000,7 @@ def obtener_formato_ep(guid: str, db: Session):
                 if estudios_previos.participants_ei
                 else ""
             ),
-            "<<PID>>": (
-                evaluacion_capacidades.pid.name
-                if evaluacion_capacidades.pid.name
-                else ""
-            ),
+            "<<PID>>": (pid.name or "") if pid else "",
             # "<< ACTIVIDAD >>":(),
             #  "<< RUBRO_CORTO >>":(),
             #  "<<DETALLE_CONTRAPARTIDA>>":(),
