@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import date
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -11,6 +12,8 @@ class ProductoDTO(BaseModel):
     product: str | None = None
     unit_measure: str | None = None
     quantity: Decimal | None = Field(default=None, ge=0, max_digits=15, decimal_places=2)
+    expected_fulfillment_date: date | None = None
+    value: Decimal | None = Field(default=None, ge=0, max_digits=15, decimal_places=2)
     observations: str | None = None
 
     @model_validator(mode="after")

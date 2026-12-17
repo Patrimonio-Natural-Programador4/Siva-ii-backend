@@ -33,6 +33,8 @@ def obtener_objetivos(id_agreement: int, db: Session) -> list[dict]:
                 **datos(producto),
                 "unit_measure": producto.unit_measure,
                 "quantity": producto.quantity,
+                "expected_fulfillment_date": producto.expected_fulfillment_date,
+                "value": producto.value,
                 "observations": producto.observations,
                 "state_id": producto.state_id,
             } for producto in sorted(hijos.get(actividad.id, []), key=orden)]
@@ -106,6 +108,10 @@ def guardar_objetivos(id_agreement: int, objetivos: list[ObjetivoDTO], db: Sessi
                     registro.unit_measure = nodo.unit_measure
                     registro.quantity = nodo.quantity
                     registro.observations = nodo.observations
+                    if "expected_fulfillment_date" in nodo.model_fields_set:
+                        registro.expected_fulfillment_date = nodo.expected_fulfillment_date
+                    if "value" in nodo.model_fields_set:
+                        registro.value = nodo.value
             return nodo.id
         datos = {
             "id_agreement": id_agreement,
@@ -117,6 +123,7 @@ def guardar_objetivos(id_agreement: int, objetivos: list[ObjetivoDTO], db: Sessi
         if es_producto:
             datos.update(
                 unit_measure=nodo.unit_measure, quantity=nodo.quantity,
+                expected_fulfillment_date=nodo.expected_fulfillment_date, value=nodo.value,
                 observations=nodo.observations, state_id=1,
             )
         registro = AgreementsProducts(**datos)

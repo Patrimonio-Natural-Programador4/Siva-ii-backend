@@ -1,5 +1,6 @@
 import os
 import unittest
+from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -33,6 +34,8 @@ class ProductsPersistenceTests(unittest.TestCase):
         )
         metadata = MetaData()
         Table("agreements", metadata, Column("id", Integer, primary_key=True))
+        Table("previous_studies", metadata, Column("id", Integer, primary_key=True))
+        Table("disbursement_state", metadata, Column("id", Integer, primary_key=True))
         tabla = AgreementsProducts.__table__.to_metadata(metadata)
         tabla.c.id.type = Integer()
         for model in (Disbursement, DisbursementProducts):
@@ -51,6 +54,7 @@ class ProductsPersistenceTests(unittest.TestCase):
                 "productos": [{
                     "code": "P1", "product": "Producto de prueba",
                     "unit_measure": "Informes", "quantity": "2.50",
+                    "expected_fulfillment_date": "2027-03-20", "value": "1250.50",
                     "observations": "Entrega parcial",
                 }],
             }],
@@ -63,6 +67,8 @@ class ProductsPersistenceTests(unittest.TestCase):
         producto = leidos[0]["actividades"][0]["productos"][0]
         self.assertEqual(producto["state_id"], 1)
         self.assertEqual(producto["quantity"], Decimal("2.50"))
+        self.assertEqual(producto["expected_fulfillment_date"], date(2027, 3, 20))
+        self.assertEqual(producto["value"], Decimal("1250.50"))
         self.assertEqual(producto["observations"], "Entrega parcial")
         ids = [r.id for r in self.db.scalars(select(AgreementsProducts))]
         self.db.get(AgreementsProducts, producto["id"]).state_id = 5
@@ -117,7 +123,8 @@ class ProductsPersistenceTests(unittest.TestCase):
         self.db.get(AgreementsProducts, producto["id"]).state_id = 5
         self.db.commit()
         producto.update(modificar=True, code="P2", product="Editado",
-                        unit_measure="Documento", quantity="3.75", observations="Cambio")
+                        unit_measure="Documento", quantity="3.75", observations="Cambio",
+                        expected_fulfillment_date="2027-05-01", value="0")
         products.guardar_objetivos(7, [ObjetivoDTO.model_validate(original)], self.db)
         self.db.commit()
         self.db.expire_all()
@@ -127,7 +134,24 @@ class ProductsPersistenceTests(unittest.TestCase):
         self.assertEqual(resultado["product"], "Editado")
         self.assertEqual(resultado["unit_measure"], "Documento")
         self.assertEqual(resultado["quantity"], Decimal("3.75"))
+        self.assertEqual(resultado["expected_fulfillment_date"], date(2027, 5, 1))
+        self.assertEqual(resultado["value"], Decimal("0"))
         self.assertEqual(resultado["state_id"], 5)
+        del producto["expected_fulfillment_date"]
+        del producto["value"]
+        products.guardar_objetivos(7, [ObjetivoDTO.model_validate(original)], self.db)
+        self.db.commit()
+        self.db.expire_all()
+        conservado = products.obtener_objetivos(7, self.db)[0]["actividades"][0]["productos"][0]
+        self.assertEqual(conservado["expected_fulfillment_date"], date(2027, 5, 1))
+        self.assertEqual(conservado["value"], Decimal("0"))
+        producto.update(expected_fulfillment_date=None, value=None)
+        products.guardar_objetivos(7, [ObjetivoDTO.model_validate(original)], self.db)
+        self.db.commit()
+        self.db.expire_all()
+        limpiado = products.obtener_objetivos(7, self.db)[0]["actividades"][0]["productos"][0]
+        self.assertIsNone(limpiado["expected_fulfillment_date"])
+        self.assertIsNone(limpiado["value"])
         otro = {**producto, "id": None, "modificar": False}
         original["actividades"][0]["productos"].append(otro)
         with self.assertRaisesRegex(ValueError, "ya existe"):
@@ -159,6 +183,8 @@ class ProductsPersistenceTests(unittest.TestCase):
         registro = SimpleNamespace(**{campo: None for campo in PreviousStudiesBase.model_fields})
         registro.id = 12
         registro.code = "EP-PRUEBA"
+        evaluacion_guid = uuid4()
+        registro.capacity_assessment = SimpleNamespace(name="Evaluacion", guid=evaluacion_guid)
         usuario = SimpleNamespace(id=3)
         guid = str(uuid4())
         with patch.object(studies.UsuariosRepository, "obtener_por_guid_msft", return_value=usuario), \
@@ -166,6 +192,9 @@ class ProductsPersistenceTests(unittest.TestCase):
                 patch.object(studies.PreviousStudiesRepository, "obtener_por_id", return_value=registro), \
                 patch.object(studies.AgreementRepository, "obtener_por_id_estudio_previo",
                              return_value=SimpleNamespace(id=7)), \
+                patch.object(studies.AportesEiService, "obtener", return_value=[]), \
+                patch.object(studies.FuentesService, "obtener_aportes", return_value=[]), \
+                patch.object(studies.EjecucionAportesService, "obtener", return_value=[]), \
                 patch.object(self.db, "refresh"), TestClient(app) as client:
             response = client.put(f"/estudios-previos/{guid}", json={"objetivos": [self.payload]})
             self.assertEqual(response.status_code, 200, response.text)
@@ -174,9 +203,20 @@ class ProductsPersistenceTests(unittest.TestCase):
             self.assertEqual(leidos[0]["actividades"][0]["productos"][0]["code"], "P1")
             response = client.get(f"/estudios-previos/{guid}/detalle")
             self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()["capacity_assessment_guid"], str(evaluacion_guid))
+            response_id = client.get("/estudios-previos/12")
+            self.assertEqual(response_id.status_code, 200, response_id.text)
+            self.assertEqual(response_id.json()["capacity_assessment_guid"], str(evaluacion_guid))
+            registro.capacity_assessment = None
+            response_id = client.get("/estudios-previos/12")
+            self.assertEqual(response_id.status_code, 200, response_id.text)
+            self.assertIsNone(response_id.json()["capacity_assessment_guid"])
             self.assertEqual(
                 response.json()["objetivos"][0]["actividades"][0]["productos"][0]["quantity"], "2.50"
             )
+            producto = response.json()["objetivos"][0]["actividades"][0]["productos"][0]
+            self.assertEqual(producto["expected_fulfillment_date"], "2027-03-20")
+            self.assertEqual(producto["value"], "1250.50")
             invalido = {**self.payload, "product": " "}
             response = client.put(f"/estudios-previos/{guid}", json={"objetivos": [invalido]})
             self.assertEqual(response.status_code, 422)

@@ -18,6 +18,7 @@ from dto.ResponseRequest import ResponseRequest
 from entity.implementers import Implementers
 from entity.persons import Persons
 from entity.previous_studies import PreviousStudies as PreviousStudiesEntity
+from entity.risks import Risks
 from exceptions import PruebaNotFoundError
 from repository import (
     AgreementRepository,
@@ -166,6 +167,9 @@ def obtener_est_previo_por_id(id: int, db: Session) -> PreviousStudiesBase | Non
             else None
         ),
         capacity_assessment_id=e.capacity_assessment_id,
+        capacity_assessment_guid=(
+            e.capacity_assessment.guid if e.capacity_assessment else None
+        ),
         capacity_assessment=(
             e.capacity_assessment.name if e.capacity_assessment else None
         ),
@@ -253,6 +257,13 @@ def crearEstudioPrevio(
         db.add(nuevo_estudio_previo)
         db.flush()
 
+        for riesgo in previous_studies.riesgos or []:
+            db.add(Risks(
+                risk=riesgo.risk,
+                mitigation=riesgo.mitigation,
+                previous_studies_id=nuevo_estudio_previo.id,
+            ))
+
         EjecucionAportesService.guardar_seccion(
             nuevo_estudio_previo.id, previous_studies.aportes_fpn,
             previous_studies.aportes_ei, previous_studies.ejecucion_aportes, db,
@@ -282,7 +293,7 @@ def crearEstudioPrevio(
         )
 
         preciosStudieUpted = CapacityAssessments.actualizar_estado(
-            previous_studies.capacity_assessment_id, db, usuario_guid
+            previous_studies.capacity_assessment_id, db, usuario_guid, confirmar=False
         )
 
         if (
@@ -497,6 +508,9 @@ def obtener_por_guid(guid: str, db: Session) -> PreviousStudiesBase | None:
         programs=e.programs.description if e.programs else None,
         codde=e.code,
         agreetment_id=agreetment.id if agreetment else None,
+        capacity_assessment_guid=(
+            e.capacity_assessment.guid if e.capacity_assessment else None
+        ),
         aportes_ei=AportesEiService.obtener(e.id, db),
         aportes_fpn=FuentesService.obtener_aportes(e.id, db),
         ejecucion_aportes=EjecucionAportesService.obtener(e.id, db),

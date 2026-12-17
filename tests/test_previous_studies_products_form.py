@@ -41,6 +41,8 @@ class ProductsFormTests(unittest.TestCase):
         for campo, valor in [
             ("code", " "), ("product", ""), ("unit_measure", " "),
             ("quantity", -1), ("quantity", "1.001"), ("quantity", "NaN"),
+            ("value", -1), ("value", "1.001"), ("value", "NaN"),
+            ("expected_fulfillment_date", "fecha-invalida"),
         ]:
             data = producto.model_dump()
             data[campo] = valor
@@ -105,7 +107,8 @@ class ProductsFormTests(unittest.TestCase):
     def test_carga_jerarquia_y_admite_campos_nulos_heredados(self):
         filas = [
             SimpleNamespace(id=3, id_product=2, code="P1", product="Producto",
-                            unit_measure=None, quantity=None, observations=None, state_id=4),
+                            unit_measure=None, quantity=None, observations=None, state_id=4,
+                            expected_fulfillment_date=None, value=None),
             SimpleNamespace(id=2, id_product=1, code="1.1", product="Actividad"),
             SimpleNamespace(id=1, id_product=None, code="1", product="Objetivo"),
         ]

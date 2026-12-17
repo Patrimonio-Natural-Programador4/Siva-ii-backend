@@ -84,6 +84,18 @@ def test_revisor_no_se_admite_si_paso_inicial_no_asigna():
             service.validar_revisor_inicio(payload, "guid", None)
 
 
+def test_actualizar_estado_puede_participar_en_transaccion_del_estudio():
+    db = MagicMock()
+    registro = SimpleNamespace(id=5, capacity_assessments_states_id=1)
+    db.query.return_value.filter.return_value.first.return_value = registro
+    with patch.object(service.UsuariosRepository, "obtener_por_guid_msft", return_value=SimpleNamespace(id=1)):
+        resultado = service.actualizar_estado(5, db, "guid", confirmar=False)
+    assert resultado.solicitud_exitosa
+    assert registro.capacity_assessments_states_id == 10
+    db.flush.assert_called_once()
+    db.commit.assert_not_called()
+
+
 def test_flujo_sin_flag_no_consulta_usuarios_del_siguiente_rol():
     db = SimpleNamespace(query=lambda *_: SimpleNamespace(filter=lambda *_: SimpleNamespace(first=lambda: SimpleNamespace(assign_reviewer=False))))
     with patch.object(service.UsuariosRepository, "obtener_por_guid_msft", return_value=SimpleNamespace(id=1)), \

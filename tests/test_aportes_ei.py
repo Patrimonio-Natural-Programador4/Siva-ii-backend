@@ -10,8 +10,9 @@ import api
 from fastapi import BackgroundTasks, FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, text
+from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, event, text
 from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -31,6 +32,7 @@ from entity.pillars import Pillars
 from entity.padstatus import PadStatus
 from entity.implementers import Implementers
 from entity.previous_studies import PreviousStudies
+from entity.risks import Risks
 from exceptions import PruebaCreationError, PruebaNotFoundError
 from repository import AportesEiRepository, ImplementersRepository
 from services import AportesEiService, PreviousStudiesService as studies
@@ -192,6 +194,66 @@ class AportesEiTests(unittest.TestCase):
             for c in PreviousStudies.__table__.columns
         ])
         metadata.create_all(self.engine)
+
+    def test_creacion_persiste_riesgos_y_revierte_si_falla_el_estudio(self):
+        self.crear_tabla_estudios()
+        metadata = MetaData()
+        Table("risks", metadata, *[
+            Column(c.name, Integer() if c.primary_key else c.type, primary_key=c.primary_key)
+            for c in Risks.__table__.columns
+        ])
+        metadata.create_all(self.engine)
+        usuario = SimpleNamespace(id=3, email=None)
+        capacity = SimpleNamespace(name="Evaluacion", code="EC-1", pillar=SimpleNamespace(person_id=3))
+        payload = PreviousStudiesCreate(riesgos=[
+            {"risk": "Riesgo 1", "mitigation": "Medida 1"},
+            {"risk": "Riesgo 2", "mitigation": "Medida 2"},
+        ])
+        with patch.object(studies.UsuariosRepository, "obtener_por_guid_msft", return_value=usuario), \
+                patch.object(studies.UsuariosRepository, "obtener_por_person_id", return_value=usuario), \
+                patch.object(studies.PreviousStudiesRepository, "numero_estudios_previos", return_value=0), \
+                patch.object(PreviousStudies, "capacity_assessment", new_callable=PropertyMock, return_value=capacity), \
+                patch.object(studies.AgreementssService, "crear_agreement",
+                             return_value=ResponseRequest(solicitud_exitosa=True, identity=7)), \
+                patch.object(studies.CapacityAssessments, "actualizar_estado",
+                             return_value=ResponseRequest(solicitud_exitosa=True, identity=1)), \
+                patch.object(studies.SolicitudesAprobacionService, "obtener_categoria_aprobacion", return_value=1), \
+                patch.object(studies.SolicitudesAprobacionService, "crear_solicitud_aprobacion", return_value=5):
+            respuesta = studies.crearEstudioPrevio(payload, self.db, "usuario", BackgroundTasks())
+            self.assertTrue(respuesta.solicitud_exitosa, respuesta.mensaje)
+            riesgos = self.db.query(Risks).order_by(Risks.id).all()
+            self.assertEqual([(r.risk, r.mitigation, r.previous_studies_id) for r in riesgos], [
+                ("Riesgo 1", "Medida 1", respuesta.identity),
+                ("Riesgo 2", "Medida 2", respuesta.identity),
+            ])
+            with patch.object(studies.AgreementssService, "crear_agreement",
+                              side_effect=ValueError("Error al crear acuerdo")):
+                respuesta = studies.crearEstudioPrevio(payload, self.db, "usuario", BackgroundTasks())
+            self.assertFalse(respuesta.solicitud_exitosa)
+            self.assertEqual(self.db.query(PreviousStudies).count(), 1)
+            self.assertEqual(self.db.query(Risks).count(), 2)
+
+            def fallar_insercion_riesgos(conn, cursor, statement, parameters, context, executemany):
+                if statement.lstrip().upper().startswith("INSERT INTO RISKS"):
+                    raise SQLAlchemyError("Error al insertar riesgos")
+
+            event.listen(self.engine, "before_cursor_execute", fallar_insercion_riesgos)
+            try:
+                respuesta = studies.crearEstudioPrevio(payload, self.db, "usuario", BackgroundTasks())
+            finally:
+                event.remove(self.engine, "before_cursor_execute", fallar_insercion_riesgos)
+            self.assertFalse(respuesta.solicitud_exitosa)
+            self.assertEqual(self.db.query(PreviousStudies).count(), 1)
+            self.assertEqual(self.db.query(Risks).count(), 2)
+
+    def test_riesgos_temporales_requieren_descripcion_y_mitigacion(self):
+        for riesgo in [
+            {"risk": "", "mitigation": "Medida"},
+            {"risk": "Riesgo", "mitigation": ""},
+            {"risk": "Riesgo"},
+        ]:
+            with self.subTest(riesgo=riesgo), self.assertRaises(ValidationError):
+                PreviousStudiesCreate(riesgos=[riesgo])
 
     def test_creacion_estudio_persiste_aporte_y_revierte_si_entidad_no_existe(self):
         self.crear_tabla_estudios()

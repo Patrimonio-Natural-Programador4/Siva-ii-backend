@@ -832,7 +832,9 @@ def obtener_historial_aprobacion_notificacion(id_evaluacion: int, db: Session) -
         return []
 
 
-def actualizar_estado(id: int, db: Session, usuario_guid: str) -> ResponseRequest:
+def actualizar_estado(
+    id: int, db: Session, usuario_guid: str, confirmar: bool = True
+) -> ResponseRequest:
     try:
         usuario = UsuariosRepository.obtener_por_guid_msft(usuario_guid.strip(), db)
         if not usuario:
@@ -851,8 +853,11 @@ def actualizar_estado(id: int, db: Session, usuario_guid: str) -> ResponseReques
 
         registro.capacity_assessments_states_id = 10
 
-        db.commit()
-        db.refresh(registro)
+        if confirmar:
+            db.commit()
+            db.refresh(registro)
+        else:
+            db.flush()
 
         return ResponseRequest(
             solicitud_exitosa=True,

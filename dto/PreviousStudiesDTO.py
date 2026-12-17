@@ -12,6 +12,7 @@ from dto.DisbursementsDTO import DesembolsoDTO
 from dto.AportesEiDTO import AporteEiBase, AporteEiCreate
 from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
 from dto.EjecucionAportesDTO import EjecucionAporte
+from dto.RisksDTO import RiesgoTemporal
 from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
 
 class PreviousStudiesBase(BaseModel):
@@ -43,6 +44,7 @@ class PreviousStudiesBase(BaseModel):
     persons_id: Optional[int] = None   
     capacity_assessment: Optional[str] = None
     capacity_assessment_id:Optional[int] = None   
+    capacity_assessment_guid: Optional[UUID] = None
     contributions_fpn: Optional[int] = None
     estimated_term: Optional[str] = None
     programs:Optional[str] = None
@@ -70,6 +72,7 @@ class PreviousStudiesBase(BaseModel):
         from_attributes = True
 
 class PreviousStudiesCreate(BaseModel):
+     riesgos: list[RiesgoTemporal] | None = None
      aportes_fpn: list[AporteFpnCreate] | None = None
      ejecucion_aportes: list[EjecucionAporte] | None = Field(
          default=None, description="Distribucion por adquisicion y entidad. La suma de cada fila debe igualar su aporte FPN."
