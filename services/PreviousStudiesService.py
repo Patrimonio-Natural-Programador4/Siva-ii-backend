@@ -179,6 +179,13 @@ def obtener_est_previo_por_id(id: int, db: Session) -> PreviousStudiesBase | Non
         aportes_ei=AportesEiService.obtener(e.id, db),
         aportes_fpn=FuentesService.obtener_aportes(e.id, db),
         ejecucion_aportes=EjecucionAportesService.obtener(e.id, db),
+        department=e.department,
+        municipality=e.municipality,
+        village=e.village,
+        have_aatis=e.have_aatis,
+        aatis=e.aatis,
+        councils=e.councils,
+        resguardo=e.resguardo,
     )
 
 
@@ -255,19 +262,32 @@ def crearEstudioPrevio(
         )
         nuevo_estudio_previo.previous_studies_states_id = 1
 
+        nuevo_estudio_previo.department = previous_studies.department
+        nuevo_estudio_previo.municipality = previous_studies.municipality
+        nuevo_estudio_previo.village = previous_studies.village
+        nuevo_estudio_previo.have_aatis = previous_studies.have_aatis
+        nuevo_estudio_previo.aatis = previous_studies.aatis
+        nuevo_estudio_previo.councils = previous_studies.councils
+        nuevo_estudio_previo.resguardo = previous_studies.resguardo
+
         db.add(nuevo_estudio_previo)
         db.flush()
 
         for riesgo in previous_studies.riesgos or []:
-            db.add(Risks(
-                risk=riesgo.risk,
-                mitigation=riesgo.mitigation,
-                previous_studies_id=nuevo_estudio_previo.id,
-            ))
+            db.add(
+                Risks(
+                    risk=riesgo.risk,
+                    mitigation=riesgo.mitigation,
+                    previous_studies_id=nuevo_estudio_previo.id,
+                )
+            )
 
         EjecucionAportesService.guardar_seccion(
-            nuevo_estudio_previo.id, previous_studies.aportes_fpn,
-            previous_studies.aportes_ei, previous_studies.ejecucion_aportes, db,
+            nuevo_estudio_previo.id,
+            previous_studies.aportes_fpn,
+            previous_studies.aportes_ei,
+            previous_studies.ejecucion_aportes,
+            db,
         )
 
         agreement = AgreementsCreateBase(
@@ -288,6 +308,13 @@ def crearEstudioPrevio(
                 if nuevo_estudio_previo.capacity_assessment
                 else None
             ),
+            department=previous_studies.department,
+            municipality=previous_studies.municipality,
+            village=previous_studies.village,
+            have_aatis=previous_studies.have_aatis,
+            aatis=previous_studies.aatis,
+            councils=previous_studies.councils,
+            resguardo=previous_studies.resguardo,
         )
         resultado_acuerdo = AgreementssService.crear_agreement(
             agreement, db, confirmar=False
@@ -527,6 +554,13 @@ def obtener_por_guid(guid: str, db: Session) -> PreviousStudiesBase | None:
             if agreetment
             else []
         ),
+        department=e.department,
+        municipality=e.municipality,
+        village=e.village,
+        have_aatis=e.have_aatis,
+        aatis=e.aatis,
+        councils=e.councils,
+        resguardo=e.resguardo,
     )
 
 
@@ -739,6 +773,13 @@ def actualizar(
         registro.program_id = payload.program_id
         registro.is_specifi_minute = payload.is_specifi_minute
         registro.framework_agreement_id = payload.framework_agreement_id
+        registro.department = payload.department
+        registro.municipality = payload.municipality
+        registro.village = payload.village
+        registro.have_aatis = payload.have_aatis
+        registro.aatis = payload.aatis
+        registro.councils = payload.councils
+        registro.resguardo = payload.resguardo
 
         if payload.objetivos or payload.desembolsos:
             acuerdo = AgreementRepository.obtener_por_id_estudio_previo(registro.id, db)
@@ -757,7 +798,11 @@ def actualizar(
                 )
 
         EjecucionAportesService.guardar_seccion(
-            registro.id, payload.aportes_fpn, payload.aportes_ei, payload.ejecucion_aportes, db,
+            registro.id,
+            payload.aportes_fpn,
+            payload.aportes_ei,
+            payload.ejecucion_aportes,
+            db,
         )
 
         db.commit()
