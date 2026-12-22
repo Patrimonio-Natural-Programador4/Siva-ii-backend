@@ -655,7 +655,8 @@ def actualizar(
             )
 
             registro.approval_request_id = id_solicitud_aprobacion
-            
+            db.commit()
+            db.refresh(registro)
 
             programa = (
                 db.query(Programs).filter(Programs.id == registro.program_id).first()
@@ -757,8 +758,7 @@ def actualizar(
                     "",
                     db,
                 )
-        db.commit()
-        db.refresh(registro)
+
         return ResponseRequest(
             solicitud_exitosa=True,
             mensaje="Evaluación de capacidades actualizada exitosamente",
