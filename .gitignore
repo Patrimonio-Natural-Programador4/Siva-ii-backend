@@ -23,6 +23,7 @@ tests/*
 !tests/test_implementers.py
 !tests/test_fuentes.py
 !tests/test_capacity_code_pid.py
+!tests/test_flujos_aprobacion_vista.py
 
 # IDE
 .vscode/

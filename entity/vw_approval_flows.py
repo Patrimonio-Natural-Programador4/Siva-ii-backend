@@ -15,8 +15,8 @@ class VWApprovalFlows(Base):
     __tablename__ = 'vw_approval_flows'
 
     # Definición manual de las columnas de la vista
-    unique_id = Column(Integer, primary_key=True)
-    approval_flow_id = Column(Integer)  # Si tiene una columna primaria, la dejamos aquí
+    unique_id = Column(Integer, primary_key=True)  # Se reinicia por approval_flow_id en la vista.
+    approval_flow_id = Column(Integer, primary_key=True)
     name = Column(Text)
     description = Column(Text)
     category_id = Column(Integer)
@@ -56,7 +56,7 @@ class VWApprovalFlows(Base):
     configuration_rules = Column(Text)
 
     __mapper_args__ = {
-        'primary_key': [unique_id]  # Usar la columna artificial como clave primaria
+        'primary_key': [approval_flow_id, unique_id]
     }
 
     @classmethod
