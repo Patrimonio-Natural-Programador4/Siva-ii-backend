@@ -13,6 +13,7 @@ from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
 from dto.EjecucionAportesDTO import EjecucionAporte
 from dto.RisksDTO import RiesgoTemporal
 from dto.FuentesDTO import AporteFpnBase, AporteFpnCreate
+from dto.agreement_coreDTO import AgreementCoreDTO
 
 
 class PreviousStudiesBase(BaseModel):
@@ -75,6 +76,11 @@ class PreviousStudiesBase(BaseModel):
     aatis: Optional[str] = None
     councils: Optional[str] = None
     resguardo: Optional[str] = None
+    region_id: Optional[int] = None
+    depto_id: Optional[int] = None
+    cores: list[AgreementCoreDTO] | None = None
+    hectares: Optional[float] = None
+    beneficiaries: Optional[int] = None
 
     class Config:
         from_attributes = True
@@ -136,6 +142,11 @@ class PreviousStudiesCreate(BaseModel):
     aatis: Optional[str] = None
     councils: Optional[str] = None
     resguardo: Optional[str] = None
+    region_id: Optional[int] = None
+    cores: list[AgreementCoreDTO] | None = None
+
+    hectares: Optional[float] = Field(default=None, ge=0)
+    beneficiaries: Optional[int] = Field(default=None, ge=0)
 
 
 class PreviousStudiesListDTO(BaseModel):

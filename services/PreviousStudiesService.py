@@ -26,7 +26,7 @@ from repository import (
     PreviousStudiesRepository,
     UsuariosRepository,
 )
-from services import PreviousStudiesService
+from services import AgreementCoreService, PreviousStudiesService
 from services import SolicitudesAprobacionService
 
 # NOTIFUCACIONES
@@ -48,11 +48,19 @@ from dto.CapacityAssessmentsDTO import CapacityAssessmentsCreate
 from services import CapacityAssessments
 from services import AportesEiService
 from services import EjecucionAportesService, FuentesService
+from entity.regions import Regions
 
 CATEGORIA_APROBACION_previous_studies = "APP_EP"  # APP_EP
 ID_ESTADO_REVISION = 2  # Revisión
 ID_ESTADO_AJUSTES = 3  # Solicitud de ajustes
 ID_ESTADO_APROBADO = 5  # Aprobado
+
+
+def _obtener_depto_id(region_id: int | None, db: Session) -> int | None:
+    if not region_id:
+        return None
+    municipio = db.get(Regions, region_id)
+    return municipio.region_id if municipio else None
 
 
 def listar(db: Session) -> list[PreviousStudiesBase]:
@@ -112,6 +120,7 @@ def listar(db: Session) -> list[PreviousStudiesBase]:
             program_id=e.program_id,
             programs=e.programs.description if e.programs else None,
             codde=e.code,
+            region_id=e.region_id,
         )
         for e in estudios
     ]
@@ -269,6 +278,9 @@ def crearEstudioPrevio(
         nuevo_estudio_previo.aatis = previous_studies.aatis
         nuevo_estudio_previo.councils = previous_studies.councils
         nuevo_estudio_previo.resguardo = previous_studies.resguardo
+        nuevo_estudio_previo.region_id = previous_studies.region_id
+        nuevo_estudio_previo.hectares = previous_studies.hectares
+        nuevo_estudio_previo.beneficiaries = previous_studies.beneficiaries
 
         db.add(nuevo_estudio_previo)
         db.flush()
@@ -314,7 +326,10 @@ def crearEstudioPrevio(
             have_aatis=previous_studies.have_aatis,
             aatis=previous_studies.aatis,
             councils=previous_studies.councils,
-            resguardo=previous_studies.resguardo,
+            resguard=previous_studies.resguardo,
+            region_id=previous_studies.region_id,
+            hectares=previous_studies.hectares,
+            beneficiaries=previous_studies.beneficiaries,
         )
         resultado_acuerdo = AgreementssService.crear_agreement(
             agreement, db, confirmar=False
@@ -338,6 +353,14 @@ def crearEstudioPrevio(
             or resultado_acuerdo.identity is None
         ):
             raise ValueError(resultado_acuerdo.mensaje or "No se pudo crear el acuerdo")
+
+        AgreementCoreService.guardar(
+            nuevo_estudio_previo.id,
+            resultado_acuerdo.identity,
+            previous_studies.cores,
+            db,
+        )
+
         productos_nuevos = {}
         if previous_studies.objetivos:
             productos_nuevos = AgreementsProductsService.guardar_objetivos(
@@ -561,6 +584,12 @@ def obtener_por_guid(guid: str, db: Session) -> PreviousStudiesBase | None:
         aatis=e.aatis,
         councils=e.councils,
         resguardo=e.resguardo,
+        region_id=e.region_id,
+        cores=AgreementCoreService.obtener(e.id, db),
+        depto_id=_obtener_depto_id(e.region_id, db),
+        framework_agreement_id=e.framework_agreement_id,
+        hectares=e.hectares,
+        beneficiaries=e.beneficiaries,
     )
 
 
@@ -780,6 +809,19 @@ def actualizar(
         registro.aatis = payload.aatis
         registro.councils = payload.councils
         registro.resguardo = payload.resguardo
+        registro.region_id = payload.region_id
+        registro.hectares = payload.hectares
+        registro.beneficiaries = payload.beneficiaries
+
+        if payload.cores is not None:
+            acuerdo_cores = AgreementRepository.obtener_por_id_estudio_previo(
+                registro.id, db
+            )
+            if not acuerdo_cores:
+                raise ValueError("El estudio previo no tiene un acuerdo asociado")
+            AgreementCoreService.guardar(
+                registro.id, acuerdo_cores.id, payload.cores, db
+            )
 
         if payload.objetivos or payload.desembolsos:
             acuerdo = AgreementRepository.obtener_por_id_estudio_previo(registro.id, db)

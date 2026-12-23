@@ -1,10 +1,11 @@
 # ENTITY ESTUDIOS PREVIOS
 
-import datetime
+import datetime, decimal
 from typing import TYPE_CHECKING, Optional
 from sqlalchemy.orm import declarative_base
 from database.database import Base
 import uuid
+
 
 from sqlalchemy import (
     JSON,
@@ -22,6 +23,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     text,
+    Numeric,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import CITEXT, TIMESTAMP
@@ -80,6 +82,9 @@ class PreviousStudies(Base):
             name="fk_previous_studies_agreements",
         ),
         PrimaryKeyConstraint("id", name="previous_studies_pkey"),
+        ForeignKeyConstraint(
+            ["region_id"], ["regions.id"], name="fk_previous_studies_regions"
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -121,6 +126,9 @@ class PreviousStudies(Base):
     aatis: Mapped[Optional[str]] = mapped_column(Text)
     councils: Mapped[Optional[str]] = mapped_column(Text)
     resguardo: Mapped[Optional[str]] = mapped_column(Text)
+    region_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    hectares: Mapped[Optional[decimal.Decimal]] = mapped_column(Numeric(12, 2))
+    beneficiaries: Mapped[Optional[int]] = mapped_column(Integer)
 
     # RELACIONES
     app_request: Mapped["ApprovalRequests"] = relationship(
@@ -152,8 +160,3 @@ class PreviousStudies(Base):
         "Agreements",
         foreign_keys=[framework_agreement_id],
     )
-
-
-# regions: Mapped[list["Regions"]] = relationship(
-#    "Regions", back_populates="previous_study_regions"
-# )

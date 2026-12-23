@@ -46,6 +46,8 @@ from controllers import ActivitiesController
 from controllers import GeneralCategoriesController
 from controllers import PadStatusController
 from controllers import Document_types_ECController
+from controllers import RegionsContoller
+from controllers import AgreementCoreController, CoreCategoryController
 
 from fastapi.middleware.cors import CORSMiddleware
 import json
@@ -262,6 +264,9 @@ def register_routes(app: FastAPI):
     app.include_router(ContractsController.router, dependencies=auth_dependency)
     app.include_router(PillarsControllers.router, dependencies=auth_dependency)
     app.include_router(Document_types_ECController.router, dependencies=auth_dependency)
+    app.include_router(RegionsContoller.router, dependencies=auth_dependency)
+    app.include_router(CoreCategoryController.router)
+    app.include_router(AgreementCoreController.router)
 
 
 def register_middlewares(app: FastAPI):
