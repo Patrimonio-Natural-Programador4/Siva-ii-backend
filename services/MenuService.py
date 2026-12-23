@@ -1,4 +1,3 @@
-from pytest import Session
 from sqlalchemy.orm import Session
 from dto.MenuDTO import MenuBase
 from repository import UsuariosRepository
@@ -35,3 +34,5 @@ def listar_menu_x_rol(usuario_guid: str, db: Session)-> list[MenuBase]:
     except Exception as e:
         logging.error(f"Failed to list menu for user {usuario_guid}: {str(e)}")
         raise PruebaNotFoundError(str(e))
+
+
