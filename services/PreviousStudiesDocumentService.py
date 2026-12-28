@@ -220,10 +220,66 @@ def insertar_tabla_riesgos(documento, parrafo, riesgos) -> None:
     parrafo._p.getparent().remove(parrafo._p)
 
 
+def insertar_tabla_aportes_fpn(documento, parrafo, aportes) -> None:
+    tabla = documento.add_table(rows=1, cols=4)
+    tabla.autofit = False
+    seccion = documento.sections[0]
+    ancho = seccion.page_width - seccion.left_margin - seccion.right_margin
+    anchos = tuple(int(ancho * proporcion) for proporcion in (0.22, 0.22, 0.28, 0.28))
+    for columna, ancho_columna in zip(tabla.columns, anchos):
+        columna.width = ancho_columna
+
+    bordes = OxmlElement("w:tblBorders")
+    for lado in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        borde = OxmlElement(f"w:{lado}")
+        borde.set(qn("w:val"), "single")
+        borde.set(qn("w:sz"), "4")
+        borde.set(qn("w:color"), "000000")
+        bordes.append(borde)
+    tabla._tbl.tblPr.append(bordes)
+
+    def escribir(celda, texto, alineacion=WD_ALIGN_PARAGRAPH.LEFT, negrita=False):
+        parrafo_celda = celda.paragraphs[0]
+        parrafo_celda.alignment = alineacion
+        parrafo_celda.add_run(str(texto) if texto is not None else "").bold = negrita
+
+    for celda, titulo in zip(tabla.rows[0].cells, ("PID", "PILAR", "No. de Actividad", "Aportes FPN")):
+        escribir(celda, titulo, negrita=True)
+    repetir = OxmlElement("w:tblHeader")
+    tabla.rows[0]._tr.get_or_add_trPr().append(repetir)
+
+    def moneda(valor):
+        return f"{valor:,.0f}".replace(",", "#").replace(".", ",").replace("#", ".")
+
+    total = Decimal("0")
+    for aporte in aportes:
+        celdas = tabla.add_row().cells
+        escribir(celdas[0], aporte.pid_name)
+        escribir(celdas[1], aporte.pillar_name)
+        escribir(celdas[2], aporte.activity_code)
+        valor = Decimal(str(aporte.complementary_value))
+        total += valor
+        escribir(celdas[3], moneda(valor), WD_ALIGN_PARAGRAPH.RIGHT)
+
+    fila_total = tabla.add_row()
+    etiqueta = fila_total.cells[0].merge(fila_total.cells[2])
+    escribir(etiqueta, "Total", WD_ALIGN_PARAGRAPH.RIGHT, negrita=True)
+    escribir(fila_total.cells[3], moneda(total), WD_ALIGN_PARAGRAPH.RIGHT)
+    for fila in tabla.rows:
+        for celda, ancho_celda in zip(fila.cells, anchos):
+            celda.width = ancho_celda
+            celda.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+
+    parrafo._p.addprevious(tabla._tbl)
+    parrafo._p.getparent().remove(parrafo._p)
+
+
 def generar_formato_ep(
-    diccionario: dict[str, object], Ep: PreviousStudies
+    diccionario: dict[str, object], Ep: PreviousStudies, tipo: str = "ep"
 ) -> Path:  # code: str
     print("  ACaa")
+    if tipo not in ("ep", "minuta"):
+        raise ValueError(f"Tipo de formato no válido: {tipo}")
     code = Ep.code
     ca = Ep.capacity_assessment  # relación PreviousStudies -> CapacityAssessments
     pillar_id = ca.pillar_id if ca else None  # capacity_assessment_id es Optional
@@ -269,7 +325,7 @@ def generar_formato_ep(
         (2, False, True): "EPAEC",  # falta plantilla
     }
 
-    doc = PLANTILLAS.get((Ep.modality_id, bool(es_pilar_4), es_acta))
+    doc = "MINUTA_SAP4" if tipo == "minuta" else PLANTILLAS.get((Ep.modality_id, bool(es_pilar_4), es_acta))
     if doc is None:
         raise ValueError(
             f"No hay plantilla para modalidad={Ep.modality_id}, "
@@ -284,7 +340,7 @@ def generar_formato_ep(
             str(valor) if valor is not None else ""
         )
         for marcador, valor in diccionario.items()
-        if marcador not in {"<<DESEMBOLSOS>>", "<<RIESGOS>>"}
+        if marcador not in {"<<DESEMBOLSOS>>", "<<RIESGOS>>", "<<TABLA_APORTES_FPN>>"}
     }
     valores_html = {
         marcador.removeprefix("<<").removesuffix(">>"): valor
@@ -321,6 +377,11 @@ def generar_formato_ep(
                         "El marcador <<RIESGOS>> debe estar en un parrafo independiente"
                     )
                 insertar_tabla_riesgos(documento, parrafo, diccionario["<<RIESGOS>>"])
+                continue
+            if "<<TABLA_APORTES_FPN>>" in parrafo.text and "<<TABLA_APORTES_FPN>>" in diccionario:
+                if parrafo.text.strip() != "<<TABLA_APORTES_FPN>>":
+                    raise ValueError("El marcador <<TABLA_APORTES_FPN>> debe estar en un parrafo independiente")
+                insertar_tabla_aportes_fpn(documento, parrafo, diccionario["<<TABLA_APORTES_FPN>>"])
                 continue
             for fragmento in parrafo.runs:
                 if (

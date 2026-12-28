@@ -19,11 +19,14 @@ tests/*
 !tests/test_previous_studies_disbursements_form.py
 !tests/test_aportes_ei.py
 !tests/test_ejecucion_aportes.py
+!tests/test_previous_studies_clasificacion.py
+!tests/test_previous_studies_aportes_documento.py
 !tests/test_capacity_assessment_attachments.py
 !tests/test_implementers.py
 !tests/test_fuentes.py
 !tests/test_capacity_code_pid.py
 !tests/test_flujos_aprobacion_vista.py
+!tests/test_dashboard_acuerdos.py
 
 # IDE
 .vscode/

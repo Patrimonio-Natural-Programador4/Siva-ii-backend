@@ -33,7 +33,7 @@ class EjecucionAportesTests(unittest.TestCase):
         ei_tests.AportesEiTests.setUp(self)
         ei_tests.AportesEiTests.crear_tabla_estudios(self)
         self.guid = uuid4()
-        self.db.add(PreviousStudies(id=7, guid=self.guid))
+        self.db.add(PreviousStudies(id=7, guid=self.guid, implementer_id=1))
         self.db.add(Implementers(id=96, name="FPN", acronym="FPN", identification_type=1))
         self.db.add(PadStatus(id=9, name="Pendiente por Contratar"))
         for id_adquisicion in (11, 12):
@@ -54,7 +54,7 @@ class EjecucionAportesTests(unittest.TestCase):
                 ValorEjecucion(implementer_id=96, value=40), ValorEjecucion(implementer_id=1, value=60),
             ]),
             EjecucionAporte(adquisition_id=12, valores=[
-                ValorEjecucion(implementer_id=96, value=0), ValorEjecucion(implementer_id=2, value=200),
+                ValorEjecucion(implementer_id=96, value=0), ValorEjecucion(implementer_id=1, value=200),
             ]),
         ]
 
@@ -96,12 +96,26 @@ class EjecucionAportesTests(unittest.TestCase):
             with self.assertRaises(ValidationError):
                 ValorEjecucion(implementer_id=96, value=value)
 
+    def test_modalidades_automaticas_se_calculan_y_rechazan_valores_manuales(self):
+        for modalidad, valores in ((1, [0, 100]), (2, [100, 0])):
+            automaticas = execution.automatica(self.fpn, 1, modalidad)
+            self.assertEqual([v.value for v in automaticas[0].valores], valores)
+            execution.validar(automaticas, self.fpn, 1, modalidad)
+            with self.assertRaises(ValueError):
+                execution.validar(self.filas, self.fpn, 1, modalidad)
+            execution.guardar_seccion(7, self.fpn, self.ei, self.filas, self.db, modalidad)
+            self.assertEqual(execution.obtener(7, self.db), automaticas)
+            self.db.commit()
+        execution.validar(self.filas, self.fpn, 1, 3)
+
     def test_cambiar_fuentes_sin_revisar_ejecucion_falla_y_limpieza_no_toca_otro_estudio(self):
         self.guardar()
         with self.assertRaises(ValueError):
             execution.guardar_seccion(7, self.fpn[:1], None, None, self.db)
         with self.assertRaises(ValueError):
-            execution.guardar_seccion(7, None, self.ei[:1], None, self.db)
+            execution.guardar_seccion(7, None, self.ei[:1], [
+                self.filas[0], EjecucionAporte(adquisition_id=12, valores=[ValorEjecucion(implementer_id=2, value=200)]),
+            ], self.db)
         self.db.add(AgreementImplementerExecution(
             id_previous_studies=8, id_implementer=96, value=99,
         ))
@@ -121,8 +135,10 @@ class EjecucionAportesTests(unittest.TestCase):
                 patch.object(studies.PreviousStudiesRepository, "obtener_por_guid",
                              side_effect=lambda guid, db: db.get(PreviousStudies, 7)), \
                 patch.object(studies.AgreementRepository, "obtener_por_id_estudio_previo", return_value=None), \
+                patch.object(studies.AgreementCoreService, "obtener", return_value=[]), \
                 TestClient(app) as client:
             payload = {
+                "implementer_id": 1,
                 "aportes_fpn": [aporte.model_dump() for aporte in self.fpn],
                 "aportes_ei": [aporte.model_dump() for aporte in self.ei],
                 "ejecucion_aportes": [fila.model_dump() for fila in self.filas],
@@ -132,6 +148,8 @@ class EjecucionAportesTests(unittest.TestCase):
             detalle = client.get(f"/estudios-previos/{self.guid}/detalle")
             self.assertEqual(detalle.status_code, 200, detalle.text)
             self.assertEqual(len(detalle.json()["aportes_fpn"]), 2)
+            self.assertEqual(detalle.json()["capacity_implementer_id"], 1)
+            self.assertEqual(detalle.json()["capacity_implementer_name"], "EA")
             self.assertEqual(detalle.json()["ejecucion_aportes"], payload["ejecucion_aportes"])
             payload["aportes_fpn"][1]["pid_id"] = 999
             payload["precedents"] = "No debe persistir"
@@ -158,7 +176,7 @@ class EjecucionAportesTests(unittest.TestCase):
                              return_value=ResponseRequest(solicitud_exitosa=True, identity=1)), \
                 patch.object(studies.SolicitudesAprobacionService, "obtener_categoria_aprobacion", return_value=1), \
                 patch.object(studies.SolicitudesAprobacionService, "crear_solicitud_aprobacion", return_value=5):
-            response = studies.crearEstudioPrevio(PreviousStudiesCreate(
+            response = studies.crearEstudioPrevio(PreviousStudiesCreate(implementer_id=1,
                 aportes_fpn=self.fpn, aportes_ei=self.ei, ejecucion_aportes=self.filas,
             ), self.db, "usuario", BackgroundTasks())
             self.assertTrue(response.solicitud_exitosa, response.mensaje)

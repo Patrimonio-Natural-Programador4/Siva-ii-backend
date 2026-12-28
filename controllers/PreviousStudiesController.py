@@ -2,7 +2,7 @@
 import io
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
@@ -305,8 +305,15 @@ def obtener_pdf_solicitud_EP(guid: str, db: DbSession):
 @router.get("/formato-ep/{guid}")
 def formato_ep(guid: str, db: DbSession,
                          user_oid: str = Depends(get_current_user_oid)):
+    return formato(guid, db, "ep", user_oid)
+
+
+@router.get("/formato/{guid}")
+def formato(guid: str, db: DbSession,
+            tipo: Literal["ep", "minuta"] = Query("ep"),
+            user_oid: str = Depends(get_current_user_oid)):
     try:
-        documento = PreviousStudiesService.obtener_formato_ep(guid, db)
+        documento = PreviousStudiesService.obtener_formato_ep(guid, db, tipo)
         return FileResponse(
             path=documento,
             filename=documento.name,
@@ -315,7 +322,7 @@ def formato_ep(guid: str, db: DbSession,
     except PruebaNotFoundError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     except Exception as error:
-        raise HTTPException(status_code=500, detail="No fue posible generar el formato EP") from error
+        raise HTTPException(status_code=500, detail="No fue posible generar el formato solicitado") from error
     
     
     

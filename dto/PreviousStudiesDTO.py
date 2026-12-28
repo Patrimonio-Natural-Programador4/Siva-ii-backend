@@ -46,6 +46,8 @@ class PreviousStudiesBase(BaseModel):
     capacity_assessment: Optional[str] = None
     capacity_assessment_id: Optional[int] = None
     capacity_assessment_guid: Optional[UUID] = None
+    capacity_implementer_id: Optional[int] = None
+    capacity_implementer_name: Optional[str] = None
     contributions_fpn: Optional[int] = None
     estimated_term: Optional[str] = None
     programs: Optional[str] = None

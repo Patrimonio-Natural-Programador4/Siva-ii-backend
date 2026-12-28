@@ -12,9 +12,22 @@ from dto.agreementDTO import AgreementsBase,AgreementsCreateBase
 from dependencies.auth_dependency import get_current_user_oid
 from fastapi.encoders import jsonable_encoder
 from dto.ResponseRequest import ResponseRequest
+from dto.DashboardAcuerdosDTO import DashboardAcuerdos
+from services import DashboardAcuerdosService
 
 
 router = APIRouter(prefix='/agreements', tags=['Agreements'])
+
+@router.get('/dashboard', response_model=DashboardAcuerdos)
+def dashboard_acuerdos(
+    db: DbSession,
+    pilar_id: Optional[int] = Query(None),
+    actividad_id: Optional[int] = Query(None),
+    pid_id: Optional[int] = Query(None),
+    tipo_id: Optional[int] = Query(None),
+    user_oid: str = Depends(get_current_user_oid),
+):
+    return DashboardAcuerdosService.obtener(db, pilar_id, actividad_id, pid_id, tipo_id)
 
 @router.get('/listados', response_model=List[Listados])
 def get_listados(db: DbSession):

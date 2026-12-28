@@ -50,6 +50,8 @@ def test_formato_ep_con_datos_opcionales_de_evaluacion(
         patch.object(PreviousStudiesDocumentService, "STORAGE_PATH", str(tmp_path)),
         patch.object(PreviousStudiesService.PreviousStudiesRepository, "obtener_por_guid", return_value=estudio),
         patch.object(PreviousStudiesService.AgreementRepository, "obtener_por_id_estudio_previo", return_value=None),
+        patch.object(PreviousStudiesService.FuentesService, "obtener_aportes", return_value=[]),
+        patch.object(PreviousStudiesService.AportesEiService, "obtener", return_value=[]),
     ):
         salida = PreviousStudiesService.obtener_formato_ep("guid-prueba", Mock())
 

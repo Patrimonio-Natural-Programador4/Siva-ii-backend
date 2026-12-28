@@ -85,6 +85,10 @@ def listar(db: Session) -> list[PreviousStudiesBase]:
             total_value_executes_ei=e.total_value_executes_ei,
             contributions_fpn=e.contributions_fpn,
             estimated_term=e.estimated_term,
+            modality_id=e.modality_id,
+            modality=e.modality.name if e.modality else None,
+            agreement_type_id=e.agreement_type_id,
+            agreement_type=e.agreement_type.name if e.agreement_type else None,
             previous_studies_states_id=e.previous_studies_states_id,
             prev_studies_state=(
                 e.prev_studies_state.state if e.prev_studies_state else None
@@ -149,6 +153,10 @@ def obtener_est_previo_por_id(id: int, db: Session) -> PreviousStudiesBase | Non
         total_value_executes_ei=e.total_value_executes_ei,
         contributions_fpn=e.contributions_fpn,
         estimated_term=e.estimated_term,
+        modality_id=e.modality_id,
+        modality=e.modality.name if e.modality else None,
+        agreement_type_id=e.agreement_type_id,
+        agreement_type=e.agreement_type.name if e.agreement_type else None,
         previous_studies_states_id=e.previous_studies_states_id,
         prev_studies_state=e.prev_studies_state.state if e.prev_studies_state else None,
         approval_request_id=e.approval_request_id,
@@ -178,6 +186,14 @@ def obtener_est_previo_por_id(id: int, db: Session) -> PreviousStudiesBase | Non
         capacity_assessment_id=e.capacity_assessment_id,
         capacity_assessment_guid=(
             e.capacity_assessment.guid if e.capacity_assessment else None
+        ),
+        capacity_implementer_id=(
+            getattr(e.capacity_assessment, "implementer_id", None) or e.implementer_id
+        ),
+        capacity_implementer_name=(
+            e.capacity_assessment.implementer.acronym
+            if getattr(e.capacity_assessment, "implementer", None)
+            else e.implementers.acronym if e.implementers else None
         ),
         capacity_assessment=(
             e.capacity_assessment.name if e.capacity_assessment else None
@@ -300,6 +316,7 @@ def crearEstudioPrevio(
             previous_studies.aportes_ei,
             previous_studies.ejecucion_aportes,
             db,
+            previous_studies.modality_id,
         )
 
         agreement = AgreementsCreateBase(
@@ -561,8 +578,20 @@ def obtener_por_guid(guid: str, db: Session) -> PreviousStudiesBase | None:
         programs=e.programs.description if e.programs else None,
         codde=e.code,
         agreetment_id=agreetment.id if agreetment else None,
+        modality_id=e.modality_id,
+        modality=e.modality.name if e.modality else None,
+        agreement_type_id=e.agreement_type_id,
+        agreement_type=e.agreement_type.name if e.agreement_type else None,
         capacity_assessment_guid=(
             e.capacity_assessment.guid if e.capacity_assessment else None
+        ),
+        capacity_implementer_id=(
+            getattr(e.capacity_assessment, "implementer_id", None) or e.implementer_id
+        ),
+        capacity_implementer_name=(
+            e.capacity_assessment.implementer.acronym
+            if getattr(e.capacity_assessment, "implementer", None)
+            else e.implementers.acronym if e.implementers else None
         ),
         aportes_ei=AportesEiService.obtener(e.id, db),
         aportes_fpn=FuentesService.obtener_aportes(e.id, db),
@@ -794,13 +823,26 @@ def actualizar(
         registro.total_value_executes_fpn = payload.total_value_executes_fpn
         registro.total_value_executes_ei = payload.total_value_executes_ei
         registro.previous_studies_states_id = payload.previous_studies_states_id
-        registro.implementer_id = payload.implementer_id
+        if "implementer_id" in payload.model_fields_set:
+            registro.implementer_id = payload.implementer_id
         registro.persons_id = payload.persons_id
-        registro.capacity_assessment_id = payload.capacity_assessment_id
+        if "capacity_assessment_id" in payload.model_fields_set:
+            registro.capacity_assessment_id = payload.capacity_assessment_id
         registro.contributions_fpn = payload.contributions_fpn
         registro.estimated_term = payload.estimated_term
         registro.program_id = payload.program_id
         registro.is_specifi_minute = payload.is_specifi_minute
+        if "modality_id" in payload.model_fields_set:
+            registro.modality_id = payload.modality_id
+        if "agreement_type_id" in payload.model_fields_set:
+            registro.agreement_type_id = payload.agreement_type_id
+        if "modality_id" in payload.model_fields_set or "agreement_type_id" in payload.model_fields_set:
+            acuerdo_clasificacion = AgreementRepository.obtener_por_id_estudio_previo(registro.id, db)
+            if acuerdo_clasificacion:
+                if "modality_id" in payload.model_fields_set:
+                    acuerdo_clasificacion.modality_id = payload.modality_id
+                if "agreement_type_id" in payload.model_fields_set:
+                    acuerdo_clasificacion.agreement_type_id = payload.agreement_type_id
         registro.framework_agreement_id = payload.framework_agreement_id
         registro.department = payload.department
         registro.municipality = payload.municipality
@@ -845,6 +887,7 @@ def actualizar(
             payload.aportes_ei,
             payload.ejecucion_aportes,
             db,
+            payload.modality_id,
         )
 
         db.commit()
@@ -964,7 +1007,7 @@ def actualizar(
         return ResponseRequest(solicitud_exitosa=False, mensaje=str(e))
 
 
-def obtener_formato_ep(guid: str, db: Session):
+def obtener_formato_ep(guid: str, db: Session, tipo: str = "ep"):
     try:
         estudios_previos = PreviousStudiesRepository.obtener_por_guid(guid, db)
         if not estudios_previos:
@@ -979,6 +1022,11 @@ def obtener_formato_ep(guid: str, db: Session):
         )
         obtejivos_actividades_productos = ""
         desembolsos = []
+        aportes_fpn = FuentesService.obtener_aportes(estudios_previos.id, db)
+        aportes_ei = AportesEiService.obtener(estudios_previos.id, db)
+        total_aportes_fpn = sum(aporte.complementary_value for aporte in aportes_fpn)
+        total_aportes_ei = sum(aporte.complementary_value for aporte in aportes_ei)
+        valor_total = total_aportes_fpn + total_aportes_ei
         pilar = evaluacion_capacidades.pillar if evaluacion_capacidades else None
         lider = pilar.person if pilar else None
         pid = evaluacion_capacidades.pid if evaluacion_capacidades else None
@@ -999,6 +1047,7 @@ def obtener_formato_ep(guid: str, db: Session):
         diccionario = {
             "<<DESEMBOLSOS>>": desembolsos,
             "<<RIESGOS>>": estudios_previos.risks or [],
+            "<<TABLA_APORTES_FPN>>": aportes_fpn,
             "<<OBJETIVOS_ACTIVIDADES_PRODUCTOS>>": obtejivos_actividades_productos,
             "<<ANTECEDENTES>>": estudios_previos.precedents,
             "<<JUSTIFICACION>>": estudios_previos.justification,
@@ -1008,27 +1057,27 @@ def obtener_formato_ep(guid: str, db: Session):
             "<<PLAZO_LETRAS>>": num2words(estudios_previos.term, lang="es_CO"),
             "<<OBLIGACIONES>>": estudios_previos.obligations,
             "<<FUNCIONES_SUPERVISOR>>": estudios_previos.supervisor,
-            "<<VALOR_TOTAL>>": f"{estudios_previos.total_value:,.2f}".replace(",", "#")
+            "<<VALOR_TOTAL>>": f"{valor_total:,.2f}".replace(",", "#")
             .replace(".", ",")
             .replace("#", "."),
             "<<VALOR_TOTAL_LETRAS>>": num2words(
-                estudios_previos.total_value, lang="es_CO"
+                valor_total, lang="es_CO"
             ),
-            "<<APORTE_FPN>>": f"{estudios_previos.contributions_fpn:,.2f}".replace(
+            "<<APORTE_FPN>>": f"{total_aportes_fpn:,.2f}".replace(
                 ",", "#"
             )
             .replace(".", ",")
             .replace("#", "."),
             "<<APORTE_FPN_LETRAS>>": num2words(
-                estudios_previos.contributions_fpn, lang="es_CO"
+                total_aportes_fpn, lang="es_CO"
             ),
-            "<<APORTES_EI>>": f"{estudios_previos.contributions_ei:,.2f}".replace(
+            "<<APORTES_EI>>": f"{total_aportes_ei:,.2f}".replace(
                 ",", "#"
             )
             .replace(".", ",")
             .replace("#", "."),
             "<<APORTES_EI_LETRAS>>": num2words(
-                estudios_previos.contributions_ei, lang="es_CO"
+                total_aportes_ei, lang="es_CO"
             ),
             "<<CONTACTO_EI>>": estudios_previos.contact_ei,
             "<<INTEGRANTES_EI>>": estudios_previos.participants_ei,
@@ -1093,9 +1142,9 @@ def obtener_formato_ep(guid: str, db: Session):
             #  "<<DETALLE_CONTRAPARTIDA>>":(),
         }
 
-        return generar_formato_ep(
-            diccionario, estudios_previos
-        )  # estudios_previos.code
+        if tipo == "ep":
+            return generar_formato_ep(diccionario, estudios_previos)
+        return generar_formato_ep(diccionario, estudios_previos, tipo)
 
     except PruebaNotFoundError:
         raise
